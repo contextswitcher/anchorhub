@@ -34,8 +34,8 @@ public sealed record BacklinkMirror(BacklinkItem Original, BacklinkLine Line)
     public string Subject => OutlookBacklinks.Marker + Original.Subject;
 }
 
-/// <summary>
 // [impl->req~ank.outlook.backlinks~1]
+/// <summary>
 /// Links from Outlook appointments back to the OneNote pages and ContextSwitcher
 /// tasks that mention them (the item's EntryID or a web URL in it). The links must
 /// never reach attendees, so a meeting the user organizes is never edited: it gets
