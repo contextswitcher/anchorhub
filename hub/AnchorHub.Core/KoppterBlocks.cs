@@ -206,7 +206,7 @@ public static class KoppterBlocks
     /// <paramref name="colors"/> maps the session's category names to their
     /// <c>OlCategoryColor</c>.
     /// </summary>
-    // [impl->req~ank.outlook.busy~2]
+    // [impl->req~ank.outlook.busy~3]
     public static JsonArray Busy(IEnumerable<CalendarItem> items, DateTime from, DateTime to,
         IReadOnlyDictionary<string, int>? colors = null)
     {
@@ -214,6 +214,7 @@ public static class KoppterBlocks
         var result = new JsonArray();
         foreach (var i in items
                      .Where(i => i.Start < to && i.End > from && !IsOwn(i) &&
+                                 !OutlookCategories.Contains(i.Categories, OutlookBacklinks.Category) &&
                                  !i.Subject.EndsWith(SubjectSuffix, StringComparison.Ordinal))
                      .OrderBy(i => i.Start).ThenBy(i => i.End))
         {

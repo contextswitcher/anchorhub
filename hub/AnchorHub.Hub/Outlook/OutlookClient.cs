@@ -59,6 +59,75 @@ internal static class OutlookClient
             return ($it.MeetingStatus -eq 0)                                            # olNonMeeting
         }
         function Fmt($d) { $d.ToString('yyyy-MM-ddTHH:mm', [Globalization.CultureInfo]::InvariantCulture) }
+        function HasCategory($c, $name) {
+            if (-not $c) { return $false }
+            foreach ($p in ([string]$c -split '[,;]')) { if ($p.Trim() -ieq $name) { return $true } }
+            return $false
+        }
+        function Prop($it, $name) {
+            try { $p = $it.UserProperties.Find($name); if ($null -ne $p) { return [string]$p.Value } } catch {}
+            return ''
+        }
+        function IsMirror($it) { ($it.Class -eq 26) -and (HasCategory $it.Categories 'AnchorHub') -and (Prop $it 'AnchorHubMirrorOf') -and -not $it.IsRecurring }
+        function OpenInWindow($ol, $entryId) {
+            foreach ($i in $ol.Inspectors) { try { if ($i.CurrentItem.EntryID -eq $entryId) { return $true } } catch {} }
+            return $false
+        }
+        # Replaces the marked first paragraph with the new line (or removes it), through
+        # Outlook's Word editor so that the formatting of the body stays. Hyperlinks are
+        # added from the last to the first, as each turns its text into a field.
+        function WriteLine($it, $marker, $old, $w) {
+            $insp = $it.GetInspector
+            try {
+                $doc = $insp.WordEditor
+                if ($null -eq $doc) { throw 'Outlook gave no Word editor for the item.' }
+                if ($old) {
+                    $first = $doc.Paragraphs.Item(1).Range
+                    if (([string]$first.Text).StartsWith($marker)) { [void]$first.Delete() }
+                }
+                if ($w.text) {
+                    $doc.Range(0, 0).InsertBefore($w.text + "`r")
+                    $spans = @($w.spans)
+                    for ($k = $spans.Count - 1; $k -ge 0; $k--) {
+                        $s = $spans[$k]
+                        $r = $doc.Range($s.start, $s.start + $s.length)
+                        if ($s.done) { $r.Font.StrikeThrough = $true }
+                        [void]$doc.Hyperlinks.Add($r, $s.address, $s.subAddress)
+                    }
+                }
+                $p = $it.UserProperties.Find('AnchorHubBacklinks')
+                if ($w.text) {
+                    if ($null -eq $p) { $p = $it.UserProperties.Add('AnchorHubBacklinks', 1, $false) }   # olText, no folder field
+                    $p.Value = $w.signature
+                } elseif ($null -ne $p) { $p.Delete() }
+                $it.Save()
+            } finally { try { $insp.Close(1) } catch {} }                                        # olDiscard: already saved
+        }
+        function BacklinkRow($list, $seen, $it, $storeId) {
+            if ($it.Class -ne 26 -or (IsOwn $it)) { return }
+            $row = [ordered]@{
+                mode = ''; entryId = ''; storeId = $storeId; subject = [string]$it.Subject; location = [string]$it.Location
+                body = ''; signature = ''; start = (Fmt $it.Start); end = (Fmt $it.End); allDay = [bool]$it.AllDayEvent; mirrorOf = $null
+            }
+            if (IsMirror $it) {
+                $row.mode = 'existing-mirror'; $row.entryId = $it.EntryID
+                $row.signature = Prop $it 'AnchorHubBacklinks'; $row.mirrorOf = Prop $it 'AnchorHubMirrorOf'
+                [void]$list.Add($row); return
+            }
+            $status = [int]$it.MeetingStatus
+            if ($status -eq 5 -or $status -eq 7) { return }                                     # canceled
+            $master = if ($it.IsRecurring) { $it.GetRecurrencePattern().Parent } else { $it }
+            $row.entryId = $master.EntryID
+            if ($status -eq 1) {                                                                 # olMeeting: the user organizes it
+                $row.mode = 'mirror'; $row.body = [string]$it.Body
+            } else {
+                if ($seen.ContainsKey($master.EntryID)) { return }
+                $seen[$master.EntryID] = $true
+                $row.mode = 'body'; $row.subject = [string]$master.Subject; $row.location = [string]$master.Location
+                $row.body = [string]$master.Body; $row.signature = Prop $master 'AnchorHubBacklinks'
+            }
+            [void]$list.Add($row)
+        }
         function ParseTime($s) { [DateTime]::ParseExact($s, 'yyyy-MM-ddTHH:mm', [Globalization.CultureInfo]::InvariantCulture) }
         function Row($it) {
             [ordered]@{
@@ -242,6 +311,73 @@ internal static class OutlookClient
                 $it.Categories = [string]$req.categories
                 $it.Save()
                 Out 'ok:' ''
+            } elseif ($req.action -eq 'backlinks-list') {
+                $ol = Running
+                $folder = Calendar $ol $req.calendar
+                $list = New-Object System.Collections.ArrayList
+                $seen = @{}
+                $items = $folder.Items
+                $items.Sort('[Start]')
+                $items.IncludeRecurrences = $true
+                $from = (ParseTime $req.from).ToString('g')
+                $to   = (ParseTime $req.to).ToString('g')
+                $r = $items.Restrict("[Start] < '$to' AND [End] > '$from'")
+                $it = $r.GetFirst()
+                while ($null -ne $it) { try { BacklinkRow $list $seen $it $folder.StoreID } catch {}; $it = $r.GetNext() }
+                Out 'ok:' (ConvertTo-Json -InputObject @($list) -Compress -Depth 3)
+            } elseif ($req.action -eq 'backlinks-apply') {
+                $ol = Running
+                $folder = Calendar $ol $req.calendar
+                $storeId = $folder.StoreID
+                $errors = New-Object System.Collections.ArrayList
+                $deleted = New-Object System.Collections.ArrayList
+                $written = 0; $created = 0
+                foreach ($w in $req.writes) {
+                    try {
+                        # Re-read and re-check right before the change: never a meeting the
+                        # user organizes (its body goes to the attendees with the next update).
+                        $it = $ol.Session.GetItemFromID($w.entryId, $storeId)
+                        if ($it.Class -ne 26) { throw 'not an appointment' }
+                        if (IsOwn $it) { throw 'one of koppter''s own blocks' }
+                        if ([int]$it.MeetingStatus -eq 1) { throw 'a meeting you organize' }
+                        $old = Prop $it 'AnchorHubBacklinks'
+                        if ($old -cne [string]$w.expected) { throw 'its links changed meanwhile' }
+                        if (OpenInWindow $ol $it.EntryID) { throw 'open in a window' }
+                        WriteLine $it $req.marker $old $w
+                        $written++
+                    } catch { [void]$errors.Add([ordered]@{ subject = [string]$w.subject; error = $_.ToString() }) }
+                }
+                foreach ($id in $req.deletes) {
+                    try {
+                        $it = $ol.Session.GetItemFromID($id, $storeId)
+                        if (-not (IsMirror $it)) { throw 'not one of AnchorHub''s mirrors' }
+                        $row = [ordered]@{ entryId = $it.EntryID; start = (Fmt $it.Start); subject = [string]$it.Subject }
+                        $it.Delete()
+                        [void]$deleted.Add($row)
+                    } catch { [void]$errors.Add([ordered]@{ subject = "mirror $id"; error = $_.ToString() }) }
+                }
+                foreach ($c in $req.creates) {
+                    try {
+                        $a = $folder.Items.Add(1)                                                # olAppointmentItem
+                        $a.Subject = $c.subject
+                        $a.AllDayEvent = [bool]$c.allDay
+                        $a.Start = ParseTime $c.start
+                        $a.End = ParseTime $c.end
+                        $a.Location = $c.location
+                        $a.BusyStatus = 0                                                        # olFree
+                        $a.Sensitivity = 2                                                       # olPrivate
+                        $a.ReminderSet = $false
+                        $a.Categories = 'AnchorHub'
+                        $p = $a.UserProperties.Add('AnchorHubMirrorOf', 1, $false)
+                        $p.Value = $c.key
+                        $a.Save()
+                        WriteLine $a $req.marker '' $c
+                        $created++
+                    } catch { [void]$errors.Add([ordered]@{ subject = [string]$c.subject; error = $_.ToString() }) }
+                }
+                Out 'ok:' (ConvertTo-Json -Compress -Depth 3 -InputObject ([ordered]@{
+                    written = $written; created = $created; deleted = @($deleted); errors = @($errors)
+                }))
             } else { throw 'unknown action' }
         } catch { Out 'err:' $_.ToString() }
         """;
@@ -290,7 +426,7 @@ internal static class OutlookClient
     /// Like <see cref="CalendarItems"/> with recurrences expanded, plus the session's
     /// categories (name → <c>OlCategoryColor</c>), read in the same PowerShell call.
     /// </summary>
-    // [impl->req~ank.outlook.busy~2]
+    // [impl->req~ank.outlook.busy~3]
     public static (IReadOnlyList<CalendarItem> Items, IReadOnlyDictionary<string, int> Colors) BusyItems(
         string? calendar, DateTime from, DateTime to)
     {
@@ -336,6 +472,77 @@ internal static class OutlookClient
     // [impl->req~ank.outlook.sideline~1]
     public static void SetCategories(ItemInfo item, string expected, string categories) =>
         Run(new { action = "categories-set", entryId = item.EntryId, storeId = item.StoreId, expected, categories });
+
+    /// <summary>The appointments of the target calendar in [from, to) as <c>outlook-backlinks-sync</c> needs them.</summary>
+    // [impl->req~ank.outlook.backlinks~1]
+    public static IReadOnlyList<BacklinkItem> BacklinkItems(string? calendar, DateTime from, DateTime to) =>
+        OutlookBacklinks.ParseItems(JsonNode.Parse(Run(new
+        {
+            action = "backlinks-list",
+            calendar,
+            from = KoppterBlocks.FormatTime(from),
+            to = KoppterBlocks.FormatTime(to),
+        })));
+
+    /// <summary>A line to write into the body of an item (null <see cref="Line"/>: remove it).</summary>
+    public sealed record BacklinkWrite(BacklinkItem Item, BacklinkLine? Line);
+
+    /// <summary>
+    /// Writes the lines, deletes the mirrors (each only when the script still finds it
+    /// one of AnchorHub's mirrors) and creates the new ones. Every deletion is logged.
+    /// Returns the result of the script: written, created, deleted, errors.
+    /// </summary>
+    // [impl->req~ank.outlook.backlinks~1]
+    public static JsonObject ApplyBacklinks(string? calendar, IEnumerable<BacklinkWrite> writes,
+        IEnumerable<string> deletes, IEnumerable<BacklinkMirror> creates)
+    {
+        var result = JsonNode.Parse(Run(new
+        {
+            action = "backlinks-apply",
+            calendar,
+            marker = OutlookBacklinks.Marker,
+            writes = writes.Select(w => new
+            {
+                entryId = w.Item.EntryId,
+                subject = w.Item.Subject,
+                expected = w.Item.Signature,
+                text = w.Line?.Text ?? "",
+                signature = w.Line?.Signature ?? "",
+                spans = Spans(w.Line),
+            }).ToArray(),
+            deletes = deletes.ToArray(),
+            creates = creates.Select(m => new
+            {
+                key = m.Key,
+                subject = m.Subject,
+                start = KoppterBlocks.FormatTime(m.Original.Start),
+                end = KoppterBlocks.FormatTime(m.Original.End),
+                allDay = m.Original.AllDay,
+                location = m.Original.Location,
+                text = m.Line.Text,
+                signature = m.Line.Signature,
+                spans = Spans(m.Line),
+            }).ToArray(),
+        }))!.AsObject();
+        foreach (var d in result["deleted"] as JsonArray ?? [])
+            Log($"outlook-backlinks deleted mirror entryId={(string?)d?["entryId"]} start={(string?)d?["start"]} subject={JsonSerializer.Serialize((string?)d?["subject"])}");
+        return result;
+    }
+
+    // Word's Hyperlinks.Add takes the part after '#' (OneNote's page part) as SubAddress.
+    private static object[] Spans(BacklinkLine? line) =>
+        (line?.Spans ?? []).Select(s =>
+        {
+            var hash = s.Url.IndexOf('#');
+            return (object)new
+            {
+                start = s.Start,
+                length = s.Length,
+                address = hash < 0 ? s.Url : s.Url[..hash],
+                subAddress = hash < 0 ? "" : s.Url[(hash + 1)..],
+                done = s.Done,
+            };
+        }).ToArray();
 
     /// <summary>The outcome of <see cref="Apply"/>.</summary>
     public sealed record ApplyResult(int Deleted, int Skipped, int Created);

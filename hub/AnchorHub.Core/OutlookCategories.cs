@@ -92,7 +92,7 @@ public static class OutlookCategories
     /// (<paramref name="colors"/>: name → <c>OlCategoryColor</c>). Null when there is no
     /// such category, it is not in the list, or its color is none.
     /// </summary>
-    // [impl->req~ank.outlook.busy~2]
+    // [impl->req~ank.outlook.busy~3]
     public static string? DisplayColor(string? categories, IReadOnlyDictionary<string, int> colors) =>
         FirstUserCategory(categories) is { } c && colors.TryGetValue(c, out var color) ? ColorHex(color) : null;
 
@@ -130,7 +130,7 @@ public static class OutlookCategories
     ];
 
     /// <summary><c>OlCategoryColor</c> 1..25 as <c>#RRGGBB</c>; null for 0 (none) and unknown values.</summary>
-    // [impl->req~ank.outlook.busy~2]
+    // [impl->req~ank.outlook.busy~3]
     public static string? ColorHex(int olCategoryColor) =>
         olCategoryColor is >= 1 and <= 25 ? Preset[olCategoryColor - 1] : null;
 }

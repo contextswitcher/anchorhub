@@ -161,6 +161,11 @@ internal sealed class OneNoteClient : IOneNoteBackend, IDisposable
                     }
                     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($found))
                     Write-Output "ok:$b64"
+                } elseif ($req.action -eq 'pageLink') {
+                    $link = ''
+                    $app.GetHyperlinkToObject($req.pageId, '', [ref]$link)
+                    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($link))
+                    Write-Output "ok:$b64"
                 } elseif ($req.action -eq 'getPage') {
                     $xml = ''
                     $app.GetPageContent($req.pageId, [ref]$xml, 0, 2) # piBasic, xs2013
@@ -284,6 +289,9 @@ internal sealed class OneNoteClient : IOneNoteBackend, IDisposable
         var id = SendRequest(new { action = "resolveLink", sectionPath = parts.SectionPath, sectionGuid = parts.SectionGuid, pageGuid = parts.PageGuid });
         return id.Length > 0 ? id : null;
     }
+
+    /// <summary>The <c>onenote:</c> link to a page, as OneNote's "Copy Link to Page" gives it.</summary>
+    public string PageLink(string pageId) => SendRequest(new { action = "pageLink", pageId });
 
     /// <summary>The page XML (2013 schema, without binary data), or null when the page is gone.</summary>
     public string? TryGetPage(string pageId)

@@ -225,7 +225,7 @@ public class KoppterBlocksRequestTests
     }
 }
 
-// [utest->req~ank.outlook.busy~2]
+// [utest->req~ank.outlook.busy~3]
 public class KoppterBlocksBusyTests
 {
     private static DateTime T(string s) => KoppterBlocksOwnTests.T(s);
@@ -240,6 +240,7 @@ public class KoppterBlocksBusyTests
             new("E2", null, null, false, 0, T("2026-11-18T00:00"), T("2026-11-19T00:00"), "Holiday", AllDay: true, BusyStatus: 3),
             new("K1", "b1", "koppter", false, 0, T("2026-11-18T09:00"), T("2026-11-18T10:00"), "Own block", BusyStatus: 1),
             new("K2", null, null, false, 0, T("2026-11-18T11:00"), T("2026-11-18T12:00"), "Old [koppter]", BusyStatus: 1),
+            new("M1", null, "AnchorHub", false, 0, T("2026-11-18T14:00"), T("2026-11-18T15:00"), "⚓ Series", BusyStatus: 0),
             new("X1", null, null, false, 0, T("2026-11-17T08:00"), T("2026-11-18T00:00"), "Ends at from"),
             new("X2", null, null, false, 0, T("2026-11-19T00:00"), T("2026-11-19T01:00"), "Starts at to"),
             new("F1", null, null, false, 0, T("2026-11-18T16:00"), T("2026-11-18T17:00"), "Free", BusyStatus: 0),

@@ -138,4 +138,19 @@ public sealed class ContextSwitcherTaskIndexTests : IDisposable
 
         Assert.Null(new ContextSwitcherTaskIndex(_dir).FindTaskForUrl("onenote:///x"));
     }
+
+    [Fact]
+    public void FindTasks_returns_every_task_matching_a_url_or_containing_the_text()
+    {
+        WriteTask("a.md", "title: A\nbrowser:\n  urls:\n    - https://uni.zoom.us/j/636?pwd=x\n");
+        WriteTask("g/b.md", "title: B\nstatus: done\n", "See anchor://outlook/message/00ABCDEF?v=1\n");
+        WriteTask("c.md", "title: C\nbrowser:\n  urls:\n    - https://example.org/other\n");
+
+        var matches = new ContextSwitcherTaskIndex(_dir)
+            .FindTasks(["https://uni.zoom.us/j/636?pwd=y"], "00abcdef")
+            .OrderBy(m => m.TaskId).ToList();
+
+        Assert.Equal(["a", "g/b"], matches.Select(m => m.TaskId));
+        Assert.Equal("done", matches[1].Status);
+    }
 }

@@ -324,7 +324,7 @@ internal static class Commands
         return 0;
     }
 
-    // [impl->req~ank.outlook.busy~2]
+    // [impl->req~ank.outlook.busy~3]
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static int OutlookBusy(string[] args)
     {
@@ -363,6 +363,110 @@ internal static class Commands
         if (updated != item.Categories) Outlook.OutlookClient.SetCategories(item, item.Categories, updated);
         Console.WriteLine(new System.Text.Json.Nodes.JsonObject { ["sideline"] = on }.ToJsonString());
         return 0;
+    }
+
+    // Links Outlook appointments back to the OneNote pages and ContextSwitcher tasks
+    // that mention them. Meetings the user organizes are never edited (their body goes
+    // to the attendees): they get a private, free mirror appointment instead.
+    // [impl->req~ank.outlook.backlinks~1]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static int OutlookBacklinksSync(string[] args)
+    {
+        var days = 14;
+        var dryRun = false;
+        string? calendar = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            var hasValue = i + 1 < args.Length && args[i + 1].Length > 0;
+            if (args[i] == "--dry-run") dryRun = true;
+            else if (args[i] == "--days" && hasValue && int.TryParse(args[i + 1], out var d) && d is > 0 and <= 366) { days = d; i++; }
+            else if (args[i] == "--calendar" && hasValue) calendar = args[++i];
+            else return Usage($"outlook-backlinks-sync: unexpected argument {args[i]}");
+        }
+
+        using var mutex = new Mutex(false, @"Local\AnchorHub.OutlookBacklinks");
+        try { if (!mutex.WaitOne(TimeSpan.FromMinutes(2))) return Usage("another outlook-backlinks-sync is still running"); }
+        catch (AbandonedMutexException) { /* the other run died; Outlook holds the state */ }
+        try
+        {
+            var from = DateTime.Today;
+            var items = Outlook.OutlookClient.BacklinkItems(calendar, from, from.AddDays(days));
+
+            using var onenote = new OneNoteClient();
+            var tasks = new ContextSwitcher.ContextSwitcherTaskIndex(ContextSwitcher.ContextSwitcherPaths.ResolveTasksDirectory());
+            var pageLinks = new Dictionary<string, string>();
+            var notesFor = new Dictionary<string, List<BacklinkLink>>();
+            var lineFor = new Dictionary<string, BacklinkLine?>();
+
+            List<BacklinkLink> Notes(string query)
+            {
+                if (notesFor.TryGetValue(query, out var cached)) return cached;
+                var notes = onenote.FindPages(query).Select(p =>
+                {
+                    if (!pageLinks.TryGetValue(p.PageId, out var link))
+                        pageLinks[p.PageId] = link = onenote.PageLink(p.PageId);
+                    return new BacklinkLink(p.Title, link);
+                }).ToList();
+                return notesFor[query] = notes;
+            }
+
+            BacklinkLine? Line(BacklinkItem item)
+            {
+                var urls = OutlookBacklinks.Urls(item.Location, item.Body);
+                var key = item.EntryId + "\n" + string.Join("\n", urls);
+                if (lineFor.TryGetValue(key, out var cached)) return cached;
+                // The EntryID finds anchor://outlook/message/<EntryID> links; URLs are searched normalised, as the browser lookup does.
+                var queries = urls.Select(u => UrlNormalizer.TryNormalize(u)!.Normalized).Append(item.EntryId).Distinct();
+                var notes = queries.SelectMany(Notes);
+                var linked = tasks.FindTasks(urls, item.EntryId).Select(t => new BacklinkLink(
+                    t.Title, OutlookBacklinks.TaskUrl(t.TaskId), string.Equals(t.Status, "done", StringComparison.OrdinalIgnoreCase)));
+                return lineFor[key] = OutlookBacklinks.Build(notes, linked);
+            }
+
+            var writes = new List<Outlook.OutlookClient.BacklinkWrite>();
+            var unchanged = 0;
+            foreach (var item in items.Where(i => i.Mode == "body"))
+            {
+                var line = Line(item);
+                if ((line?.Signature ?? "") == item.Signature) unchanged++;
+                else writes.Add(new(item, line));
+            }
+            var wanted = items.Where(i => i.Mode == "mirror")
+                .Select(i => Line(i) is { } line ? new BacklinkMirror(i, line) : null)
+                .OfType<BacklinkMirror>().ToList();
+            var (deletes, creates) = OutlookBacklinks.PlanMirrors(items.Where(i => i.Mode == "existing-mirror"), wanted);
+
+            if (dryRun)
+            {
+                Console.WriteLine(new System.Text.Json.Nodes.JsonObject
+                {
+                    ["write"] = new System.Text.Json.Nodes.JsonArray(writes.Select(w =>
+                        (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject { ["subject"] = w.Item.Subject, ["line"] = w.Line?.Text }).ToArray()),
+                    ["mirrorCreate"] = new System.Text.Json.Nodes.JsonArray(creates.Select(m =>
+                        (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject { ["subject"] = m.Subject, ["start"] = KoppterBlocks.FormatTime(m.Original.Start), ["line"] = m.Line.Text }).ToArray()),
+                    ["mirrorDelete"] = deletes.Count,
+                    ["unchanged"] = unchanged,
+                }.ToJsonString());
+                return 0;
+            }
+
+            var result = writes.Count + deletes.Count + creates.Count == 0
+                ? new System.Text.Json.Nodes.JsonObject()
+                : Outlook.OutlookClient.ApplyBacklinks(calendar, writes, deletes, creates);
+            var errors = result["errors"] as System.Text.Json.Nodes.JsonArray ?? [];
+            var failedSubjects = errors.Select(e => (string?)e?["subject"]).ToHashSet();
+            Console.WriteLine(new System.Text.Json.Nodes.JsonObject
+            {
+                ["updated"] = writes.Count(w => w.Line is not null && !failedSubjects.Contains(w.Item.Subject)),
+                ["removed"] = writes.Count(w => w.Line is null && !failedSubjects.Contains(w.Item.Subject)),
+                ["unchanged"] = unchanged,
+                ["mirrored"] = (int?)result["created"] ?? 0,
+                ["unmirrored"] = (result["deleted"] as System.Text.Json.Nodes.JsonArray)?.Count ?? 0,
+                ["failed"] = errors.DeepClone(),
+            }.ToJsonString());
+            return 0;
+        }
+        finally { mutex.ReleaseMutex(); }
     }
 
     private static int Refuse(string message)
@@ -492,7 +596,7 @@ internal static class Commands
     public static int Unknown(string cmd)
     {
         Console.Error.WriteLine($"Unknown command: {cmd}");
-        Console.Error.WriteLine("Commands: lookup <url> | lookup-name <name…> | search-wsi <url> | outlook-capture | outlook-open <anchor> | outlook-todos | outlook-complete <anchor> | outlook-blocks-sync (request on stdin) | outlook-blocks-clear [--dry-run] [--calendar <store>] | outlook-busy --from <date> --to <date> [--calendar <store>] | outlook-sideline <anchor> on|off | onenote-backlinks-sync [--all] (request on stdin)");
+        Console.Error.WriteLine("Commands: lookup <url> | lookup-name <name…> | search-wsi <url> | outlook-capture | outlook-open <anchor> | outlook-todos | outlook-complete <anchor> | outlook-blocks-sync (request on stdin) | outlook-blocks-clear [--dry-run] [--calendar <store>] | outlook-busy --from <date> --to <date> [--calendar <store>] | outlook-sideline <anchor> on|off | onenote-backlinks-sync [--all] (request on stdin) | outlook-backlinks-sync [--days <n>] [--calendar <store>] [--dry-run]");
         return 1;
     }
 }
