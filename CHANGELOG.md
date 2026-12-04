@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Calendar Versioning](https://calver.org/) with the scheme `YYYY-0M-0D`.
 
+## [Unreleased]
+
+### Fixed
+
+- All `ankd outlook-*` commands work again; they failed with "The filename or extension is too long" before reaching Outlook.
+
 ## [2026-12-03] - 2026-12-03
 
 ### Added

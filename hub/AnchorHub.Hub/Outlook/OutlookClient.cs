@@ -8,10 +8,10 @@ using AnchorHub.Core;
 namespace AnchorHub.Hub.Outlook;
 
 // Classic Outlook over COM, through a one-shot powershell.exe per call — the
-// same Click-to-Run type-library workaround as OneNoteClient. The request goes
-// to the script's stdin as one Base64 line: its content can never become code,
-// and a large request (many calendar blocks) does not run into the 32k limit
-// of the command line.
+// same Click-to-Run type-library workaround as OneNoteClient. Script and request
+// go to stdin as one Base64 line each, as either would run into the 32k limit of
+// the command line, which only holds a constant loader. The request is only
+// parsed as JSON, so its content can never become code.
 [SupportedOSPlatform("windows")]
 internal static class OutlookClient
 {
@@ -596,12 +596,15 @@ internal static class OutlookClient
         catch (Exception ex) { Console.Error.WriteLine($"log-write failed: {ex.Message}"); }
     }
 
+    private const string Loader =
+        "& ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine()))))";
+
     private static string Run(object request)
     {
         var req = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(request));
         var psi = new ProcessStartInfo("powershell.exe",
             "-NoProfile -NonInteractive -EncodedCommand " +
-            Convert.ToBase64String(Encoding.Unicode.GetBytes(PsScript)))
+            Convert.ToBase64String(Encoding.Unicode.GetBytes(Loader)))
         {
             RedirectStandardInput  = true,
             RedirectStandardOutput = true,
@@ -610,6 +613,7 @@ internal static class OutlookClient
         };
         using var ps = Process.Start(psi)
             ?? throw new InvalidOperationException("Could not start PowerShell process.");
+        ps.StandardInput.WriteLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(PsScript)));
         ps.StandardInput.WriteLine(req);
         ps.StandardInput.Close();
         var line = ps.StandardOutput.ReadToEnd().Trim();
