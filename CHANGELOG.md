@@ -9,6 +9,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 ### Fixed
 
+- `ankd outlook-backlinks-sync` really writes the ⚓ line; it reported success, but Outlook dropped the line and later runs skipped the appointment.
 - All `ankd outlook-*` commands work again; they failed with "The filename or extension is too long" before reaching Outlook.
 
 ## [2026-12-03] - 2026-12-03
@@ -32,6 +33,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 ### Fixed
 
+- `ankd outlook-backlinks-sync` really writes the ⚓ line; it reported success, but Outlook dropped the line and later runs skipped the appointment.
 - `just install` no longer warns that System.Data.OleDb does not support the target framework.
 
 [2026-11-25]: https://github.com/contextswitcher/anchorhub/compare/v2026-11-19...v2026-11-25
@@ -73,6 +75,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 ### Fixed
 
+- `ankd outlook-backlinks-sync` really writes the ⚓ line; it reported success, but Outlook dropped the line and later runs skipped the appointment.
 - Reinstalling on Windows while the browser has `ankd` running no longer fails on the locked file: the installer stops it, and the extension reconnects to the new one.
 
 [2026-11-17]: https://github.com/contextswitcher/anchorhub/releases/tag/v2026-11-17

@@ -100,8 +100,18 @@ internal static class OutlookClient
                     if ($null -eq $p) { $p = $it.UserProperties.Add('AnchorHubBacklinks', 1, $false) }   # olText, no folder field
                     $p.Value = $w.signature
                 } elseif ($null -ne $p) { $p.Delete() }
-                $it.Save()
-            } finally { try { $insp.Close(1) } catch {} }                                        # olDiscard: already saved
+                # Only closing the inspector with olSave commits the Word editor's changes:
+                # Save() followed by olDiscard keeps the property but loses the line.
+                $id = $it.EntryID
+                $insp.Close(0)                                                                   # olSave
+                $insp = $null
+                $saved = $ol.Session.GetItemFromID($id, $it.Parent.StoreID)
+                if ($w.text -and -not ([string]$saved.Body).StartsWith($marker)) {
+                    $p = $saved.UserProperties.Find('AnchorHubBacklinks')
+                    if ($null -ne $p) { $p.Delete(); $saved.Save() }                             # so the next run retries
+                    throw 'Outlook did not keep the line.'
+                }
+            } finally { if ($null -ne $insp) { try { $insp.Close(1) } catch {} } }               # olDiscard after an error
         }
         function BacklinkRow($list, $seen, $it, $storeId) {
             if ($it.Class -ne 26 -or (IsOwn $it)) { return }
