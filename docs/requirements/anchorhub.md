@@ -2395,7 +2395,7 @@ changes nothing and prints `{"count": n}`, the number of own items.
 Needs: impl
 
 ### List busy times from the Outlook calendar
-`req~ank.outlook.busy~2`
+`req~ank.outlook.busy~3`
 
 `ankd outlook-busy --from yyyy-MM-dd --to yyyy-MM-dd [--calendar <store
 display name>]` prints one line: a JSON array of the items of the target
@@ -2416,8 +2416,9 @@ ordered by start. Each element carries, in this order:
 
 The preset colors 1 to 25 of `OlCategoryColor` map to the swatches that
 classic Outlook shows for them. The category list is read once per call.
-koppter's own blocks and items whose subject ends with ` [koppter]` are left
-out, so koppter does not plan around its own blocks. `from` must be before
+koppter's own blocks, items whose subject ends with ` [koppter]` and items
+with the category `AnchorHub` (the mirrors of `outlook-backlinks-sync`) are
+left out, so koppter does not plan around its own blocks or a meeting twice. `from` must be before
 `to`. The command reads only.
 
 Needs: impl, utest
@@ -2445,6 +2446,57 @@ exits 0. It exits 2 with `Error: …` on stderr when the item is not an
 appointment, is one of koppter's own blocks, cannot be found, or Outlook is
 not running (it does not start Outlook); it exits 1 with `Error: …` on
 stderr for invalid arguments.
+
+Needs: impl, utest
+
+### Link Outlook appointments back to OneNote and ContextSwitcher
+`req~ank.outlook.backlinks~1`
+
+`ankd outlook-backlinks-sync [--days <n>] [--calendar <store display name>]
+[--dry-run]` links the appointments of the target calendar that overlap
+[today 00:00, today + `n` days) (default 14, at most 366) back to the OneNote
+pages and ContextSwitcher tasks that mention them. An appointment is
+mentioned when a page or task file contains its EntryID (as in an
+`anchor://outlook/message/…` link) or one of the web URLs of its location
+and body: OneNote is searched for the normalised URL, as the browser lookup
+does; a task matches through `browser.urls`. URLs without a path are left
+out. The links form one line:
+`⚓ OneNote: <page>; … · ContextSwitcher: <task>; …`, each name a hyperlink
+(the page's `onenote:` link, `contextswitcher://task/<id>`), pages by name,
+open tasks before done ones, done ones struck through; a part without links
+is left out.
+
+The links must never reach other people. So:
+
+- An appointment without attendees, and the user's copy of a meeting the
+  user was invited to, get the line as the first paragraph of the body
+  (series: the master), written through Outlook's Word editor so the rest
+  of the body keeps its formatting. The user property `AnchorHubBacklinks`
+  holds what was written; an item whose computed line equals it is not
+  touched. When nothing links any more, the line and the property go. A
+  meeting update from the organizer replaces the body; the next run writes
+  the line again.
+- A meeting the user organizes (`MeetingStatus` olMeeting) is never changed,
+  as its body goes to the attendees with the next update. Each of its
+  occurrences that has links gets a mirror: a private, free appointment
+  without reminder, category `AnchorHub`, user property `AnchorHubMirrorOf`
+  = `<EntryID>|<start>`, at the same time with the subject `⚓ <subject>`,
+  the same location and the line as body. The sync is one-way: a mirror
+  whose original is gone, moved, changed or no longer linked within the
+  window is deleted (and created anew when still wanted); only items with
+  that category and property are ever deleted, checked again right before
+  the deletion, and every deletion is logged.
+
+Canceled meetings and koppter's own blocks are skipped. Right before a
+write, the item is read again; the write is refused when it is now a
+meeting the user organizes, its `AnchorHubBacklinks` changed meanwhile, or
+it is open in an Outlook window. Refused or failed items are reported and
+tried again by the next run. Runs are serialised. `--dry-run` prints what
+would be written, created and deleted, and changes nothing. Otherwise the
+command prints `{"updated", "removed", "unchanged", "mirrored",
+"unmirrored", "failed": [{"subject", "error"}]}` and exits 0; it exits 2
+with `Error: …` on stderr when Outlook is not running and 1 for invalid
+arguments.
 
 Needs: impl, utest
 

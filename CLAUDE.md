@@ -251,6 +251,7 @@ Do this in the same commit as the code change.
 | Mark an Outlook To-Do item done | `dotnet run --project hub/AnchorHub.Hub -- outlook-complete "<anchor>"` (changes the item) |
 | Mirror koppter time blocks into Outlook | `dotnet run --project hub/AnchorHub.Hub -- outlook-blocks-sync < request.json` (changes the calendar; only items with category `koppter` and property `KoppterBlockId`), `-- outlook-blocks-clear --dry-run`, `-- outlook-busy --from 2026-11-16 --to 2026-11-23` |
 | Mark an appointment as sideline (planned as free) | `dotnet run --project hub/AnchorHub.Hub -- outlook-sideline "<anchor>" on` (changes only the categories of the appointment; for a series the master) |
+| Link appointments back to OneNote / ContextSwitcher | `dotnet run --project hub/AnchorHub.Hub -- outlook-backlinks-sync --dry-run` (without `--dry-run` it changes the calendar: ⚓ line in bodies, mirrors with category `AnchorHub` for meetings you organize) |
 | Keep the installed daemon current | `just run-loop` (or `just loop`; `just run-loop install-chrome` for Chromium) — pull, install, wait for new commits |
 | Change cache TTL | `CACHE_TTL_MS` constant in `extension/background.js` |
 | View daemon logs | `%APPDATA%\AnchorHub\logs\host-YYYYMMDD.log` |

@@ -71,6 +71,38 @@ internal sealed class ContextSwitcherTaskIndex
         return null;
     }
 
+    /// Every task whose `browser.urls` holds one of <paramref name="urls"/>
+    /// (normalised as in <see cref="FindTaskForUrl"/>) or whose file contains
+    /// <paramref name="text"/> anywhere (e.g. an Outlook EntryID inside an
+    /// `anchor://outlook/…` link). Malformed files are skipped.
+    public IReadOnlyList<ContextSwitcherMatch> FindTasks(IEnumerable<string> urls, string? text)
+    {
+        var targets = urls.Select(UrlNormalizer.TryNormalize).OfType<NormalizedUrl>()
+            .Select(n => n.Normalized).ToHashSet(StringComparer.Ordinal);
+        var result = new List<ContextSwitcherMatch>();
+        if (!Directory.Exists(_tasksDir)) return result;
+        foreach (var file in EnumerateTaskFiles())
+        {
+            try
+            {
+                var content = File.ReadAllText(file);
+                var frontmatter = ExtractFrontmatter(content);
+                var task = string.IsNullOrWhiteSpace(frontmatter) ? null : _yaml.Deserialize<TaskFrontmatter>(frontmatter);
+                var matched = (task?.Browser?.Urls ?? []).FirstOrDefault(u =>
+                    !string.IsNullOrWhiteSpace(u) && UrlNormalizer.TryNormalize(u) is { } n && targets.Contains(n.Normalized));
+                if (matched is null && !(text is { Length: > 0 } && content.Contains(text, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                var id = RelativeId(file);
+                result.Add(new ContextSwitcherMatch(id, task?.Title ?? id, task?.Status ?? "active", matched ?? text!));
+            }
+            catch
+            {
+                // a single malformed task file must not fail the whole lookup
+            }
+        }
+        return result;
+    }
+
     private ContextSwitcherMatch? MatchFile(string file, string normalizedTarget)
     {
         var frontmatter = ExtractFrontmatter(File.ReadAllText(file));
