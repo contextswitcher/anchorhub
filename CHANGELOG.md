@@ -5,12 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Calendar Versioning](https://calver.org/) with the scheme `YYYY-0M-0D`.
 
+## [2026-12-04] - 2026-12-04
+
+### Fixed
+
+- `ankd outlook-backlinks-sync` really writes the ⚓ line; it reported success, but Outlook dropped the line and later runs skipped the appointment.
+- All `ankd outlook-*` commands work again; they failed with "The filename or extension is too long" before reaching Outlook.
+
 ## [2026-12-03] - 2026-12-03
 
 ### Added
 
 - `ankd outlook-backlinks-sync` links Outlook appointments back to the OneNote pages and ContextSwitcher tasks that mention them, with a ⚓ line at the top of the body; meetings you organize are never changed and get a private, free mirror appointment with the links instead, so attendees never see them.
 
+[2026-12-04]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-03...v2026-12-04
 [2026-12-03]: https://github.com/contextswitcher/anchorhub/compare/v2026-11-25...v2026-12-03
 
 ## [2026-11-25] - 2026-11-25

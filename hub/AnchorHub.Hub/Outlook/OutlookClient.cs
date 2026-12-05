@@ -8,10 +8,10 @@ using AnchorHub.Core;
 namespace AnchorHub.Hub.Outlook;
 
 // Classic Outlook over COM, through a one-shot powershell.exe per call — the
-// same Click-to-Run type-library workaround as OneNoteClient. The request goes
-// to the script's stdin as one Base64 line: its content can never become code,
-// and a large request (many calendar blocks) does not run into the 32k limit
-// of the command line.
+// same Click-to-Run type-library workaround as OneNoteClient. Script and request
+// go to stdin as one Base64 line each, as either would run into the 32k limit of
+// the command line, which only holds a constant loader. The request is only
+// parsed as JSON, so its content can never become code.
 [SupportedOSPlatform("windows")]
 internal static class OutlookClient
 {
@@ -100,8 +100,18 @@ internal static class OutlookClient
                     if ($null -eq $p) { $p = $it.UserProperties.Add('AnchorHubBacklinks', 1, $false) }   # olText, no folder field
                     $p.Value = $w.signature
                 } elseif ($null -ne $p) { $p.Delete() }
-                $it.Save()
-            } finally { try { $insp.Close(1) } catch {} }                                        # olDiscard: already saved
+                # Only closing the inspector with olSave commits the Word editor's changes:
+                # Save() followed by olDiscard keeps the property but loses the line.
+                $id = $it.EntryID
+                $insp.Close(0)                                                                   # olSave
+                $insp = $null
+                $saved = $ol.Session.GetItemFromID($id, $it.Parent.StoreID)
+                if ($w.text -and -not ([string]$saved.Body).StartsWith($marker)) {
+                    $p = $saved.UserProperties.Find('AnchorHubBacklinks')
+                    if ($null -ne $p) { $p.Delete(); $saved.Save() }                             # so the next run retries
+                    throw 'Outlook did not keep the line.'
+                }
+            } finally { if ($null -ne $insp) { try { $insp.Close(1) } catch {} } }               # olDiscard after an error
         }
         function BacklinkRow($list, $seen, $it, $storeId) {
             if ($it.Class -ne 26 -or (IsOwn $it)) { return }
@@ -596,12 +606,15 @@ internal static class OutlookClient
         catch (Exception ex) { Console.Error.WriteLine($"log-write failed: {ex.Message}"); }
     }
 
+    private const string Loader =
+        "& ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine()))))";
+
     private static string Run(object request)
     {
         var req = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(request));
         var psi = new ProcessStartInfo("powershell.exe",
             "-NoProfile -NonInteractive -EncodedCommand " +
-            Convert.ToBase64String(Encoding.Unicode.GetBytes(PsScript)))
+            Convert.ToBase64String(Encoding.Unicode.GetBytes(Loader)))
         {
             RedirectStandardInput  = true,
             RedirectStandardOutput = true,
@@ -610,6 +623,7 @@ internal static class OutlookClient
         };
         using var ps = Process.Start(psi)
             ?? throw new InvalidOperationException("Could not start PowerShell process.");
+        ps.StandardInput.WriteLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(PsScript)));
         ps.StandardInput.WriteLine(req);
         ps.StandardInput.Close();
         var line = ps.StandardOutput.ReadToEnd().Trim();
