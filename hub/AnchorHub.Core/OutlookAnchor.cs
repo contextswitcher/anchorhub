@@ -12,16 +12,9 @@ namespace AnchorHub.Core;
 // add the Internet Message-ID as x-mid and a search fallback when that bites.
 public sealed record OutlookAnchor(string EntryId, string? StoreId, string? Title)
 {
-    private const string Prefix = "anchor://outlook/message/";
+    private const string Prefix = OutlookAnchorUri.Prefix;
 
-    public string ToUri()
-    {
-        var query = new List<string>();
-        if (!string.IsNullOrEmpty(StoreId)) query.Add("x-store=" + Uri.EscapeDataString(StoreId));
-        if (!string.IsNullOrEmpty(Title))   query.Add("title="   + Uri.EscapeDataString(Title));
-        query.Add("v=1");
-        return Prefix + Uri.EscapeDataString(EntryId) + "?" + string.Join('&', query);
-    }
+    public string ToUri() => OutlookAnchorUri.Build(EntryId, StoreId, Title);
 
     public static OutlookAnchor? TryParse(string uri)
     {
