@@ -12,7 +12,7 @@ adapters for individual applications.
 | OneNote adapter | working (URL-in-page matching, page creation, name search) |
 | JabRef adapter | in progress |
 | ContextSwitcher adapter | working (task-URL matching + `contextswitcher://` deep links) |
-| Outlook adapter | in progress (classic Outlook: `ankd outlook-capture` / `outlook-open <anchor>` / `outlook-todos` / `outlook-complete <anchor>` / `outlook-blocks-sync` / `outlook-blocks-clear` / `outlook-busy` / `outlook-sideline <anchor> on|off` / `outlook-backlinks-sync` CLI; `ankd version` lists the commands of the build) |
+| Outlook adapter | in progress (classic Outlook: `ankd outlook-capture` / `outlook-open <anchor>` / `outlook-todos` / `outlook-complete <anchor>` / `outlook-blocks-sync` / `outlook-blocks-clear` / `outlook-busy` / `outlook-sideline <anchor> on|off` / `outlook-backlinks-sync` CLI; *Copy Link* in a mail's context menu copies its `anchor://outlook/…` link, and the `anchor:` URL scheme opens it; `ankd version` lists the commands of the build) |
 | Linux host (relay to OneNote in a Windows VM) | hub-side plumbing complete, install scripts shipped — see [`docs/plan-linux-port.md`](docs/plan-linux-port.md) |
 | macOS host (Apple Silicon, Chrome — JabRef fulltext only) | native build, no OneNote/VM; installer shipped, unexercised on hardware |
 

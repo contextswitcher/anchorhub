@@ -7,6 +7,10 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 ## [Unreleased]
 
+### Added
+
+- *Copy Link* in the context menu of a mail in classic Outlook puts an `anchor://outlook/message/…` link to the mail on the clipboard, for ContextSwitcher tasks or notes; clicking such a link opens the mail in Outlook. The installers register the Outlook add-in and the `anchor:` link type for the current user; restart Outlook once after installing.
+
 ### Fixed
 
 - `ankd outlook-backlinks-sync` really writes the ⚓ line; it reported success, but Outlook dropped the line and later runs skipped the appointment.

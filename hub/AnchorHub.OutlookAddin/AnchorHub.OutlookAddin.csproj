@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- COM add-in for classic Outlook. .NET Framework 4.8 because it ships with
+       Windows and loads in-process into Outlook (64-bit or 32-bit) through
+       mscoree.dll; a .NET 10 COM component would need an installed runtime,
+       which the self-contained ankd avoids. install\install-outlook.ps1
+       registers it per user (HKCU), without regasm and without admin rights. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\AnchorHub.Core\OutlookAnchorUri.cs" Link="OutlookAnchorUri.cs" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

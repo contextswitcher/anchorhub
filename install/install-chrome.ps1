@@ -98,6 +98,9 @@ $mf | Add-Member -NotePropertyName 'key' -NotePropertyValue $ChromeKey -Force
 $mfJson = $mf | ConvertTo-Json -Depth 32
 [System.IO.File]::WriteAllText($ExtManifest, $mfJson, $utf8NoBom)
 
+# 7. Outlook: "Copy Link" add-in and the anchor: URL scheme.
+& (Join-Path $PSScriptRoot 'install-outlook.ps1') -InstDir $InstDir
+
 Write-Host ""
 Write-Host 'Done. To load the extension in Chrome / Edge / Brave / Vivaldi:'
 Write-Host '  1. Open chrome://extensions (or edge://extensions, etc.)'

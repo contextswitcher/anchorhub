@@ -92,6 +92,9 @@ if (-not (Test-Path $tokenPath)) {
     Write-Host "JabRef fulltext token already present."
 }
 
+# 7. Outlook: "Copy Link" add-in and the anchor: URL scheme.
+& (Join-Path $PSScriptRoot 'install-outlook.ps1') -InstDir $InstDir
+
 Write-Host ""
 Write-Host 'Done. No configuration needed - AnchorHub uses the OneNote COM API directly.'
 Write-Host 'JabRef fulltext provider: disabled on purpose. Fetching full texts for JabRef moves to the'

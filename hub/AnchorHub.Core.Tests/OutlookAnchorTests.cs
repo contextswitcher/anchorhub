@@ -22,6 +22,16 @@ public class OutlookAnchorTests
             new OutlookAnchor("AB12", "CD34", "Hi there").ToUri());
     }
 
+    // The Outlook add-in's Copy Link builds the anchor with OutlookAnchorUri alone.
+    // [utest->req~ank.outlook.copy-link~1]
+    [Fact]
+    public void AddinBuilder_RoundTripsThroughTryParse()
+    {
+        var uri = OutlookAnchorUri.Build("00000000ABCD", "0000STORE", "Re: Q4 plan & review / ü");
+        Assert.Equal(new OutlookAnchor("00000000ABCD", "0000STORE", "Re: Q4 plan & review / ü"),
+            OutlookAnchor.TryParse(uri));
+    }
+
     [Fact]
     public void TryParse_WithoutQuery()
     {

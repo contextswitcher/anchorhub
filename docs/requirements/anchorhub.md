@@ -2289,6 +2289,34 @@ lines short.
 
 Needs: impl, utest
 
+### Copy a link from Outlook's context menu
+`req~ank.outlook.copy-link~1`
+
+In classic Outlook, the context menu of a mail in the item list has the
+entry **Copy Link**, right after **Copy**. It puts the anchor of the mail
+(the first selected item) on the clipboard as plain text, in the form of
+`req~ank.outlook.capture~1`, so it can be pasted into a ContextSwitcher
+task or a note. An item without an EntryID (not saved yet) gets a message
+instead. The entry comes from a COM add-in (.NET Framework 4.8, so no
+runtime has to be installed) that the installers register for the current
+user only: COM class and ProgID under `HKCU\Software\Classes`, the add-in
+under `HKCU\Software\Microsoft\Office\Outlook\Addins` with load at
+startup. The add-in and `ankd` build the anchor from the same source file,
+so both always yield the same link.
+
+Needs: impl, utest
+
+### Open an anchor link by clicking it
+`req~ank.outlook.url-scheme~1`
+
+The installers register the `anchor:` URL scheme for the current user, so
+the OS hands a clicked `anchor://outlook/message/…` link (in
+ContextSwitcher, a browser, a note) to `ankd outlook-open`, which behaves
+as in `req~ank.outlook.open~1`. `ankd` runs through
+`conhost.exe --headless`, so no console window opens.
+
+Needs: impl
+
 ### List the open Outlook To-Do items
 `req~ank.outlook.todos~1`
 
