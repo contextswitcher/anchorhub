@@ -9,7 +9,10 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 ### Added
 
+- *Copy Link* in the context menu of a folder in classic Outlook puts an `anchor://outlook/folder/…` link on the clipboard, for ContextSwitcher tasks; clicking it shows the folder in Outlook. Restart Outlook once after installing.
 - The popup shows the koppter tasks that hold the page's URL, in the task itself or in its note, and *Show in koppter* opens koppter on that task.
+
+[Unreleased]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-08...HEAD
 
 ## [2026-12-08] - 2026-12-08
 
@@ -90,5 +93,4 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 - Reinstalling on Windows while the browser has `ankd` running no longer fails on the locked file: the installer stops it, and the extension reconnects to the new one.
 
-[Unreleased]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-08...HEAD
 [2026-11-17]: https://github.com/contextswitcher/anchorhub/releases/tag/v2026-11-17
