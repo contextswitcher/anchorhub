@@ -150,7 +150,7 @@ internal sealed class MessageHandler : IDisposable
                 matchedUrl = match.MatchedUrl,
             },
             koppter = todo is null ? null
-                : KoppterTaskIndex.FindTasks(todo, url).Select(k => new { description = k.Description, done = k.Done, key = k.Key }),
+                : KoppterTaskIndex.FindTasks(todo, url).Select(k => new { description = k.Description, done = k.Done, url = k.Url }),
         };
     }
 

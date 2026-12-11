@@ -13,7 +13,7 @@ public sealed class KoppterTaskIndexTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
     }
 
-    // [utest->req~ank.koppter.task-match~1]
+    // [utest->req~ank.koppter.task-match~2]
     [Fact]
     public void Finds_tasks_by_url_in_line_or_in_note()
     {
@@ -29,7 +29,7 @@ public sealed class KoppterTaskIndexTests : IDisposable
 
         Assert.Equal(2, found.Count);
         Assert.Equal(new KoppterMatch("Review the PR https://github.com/owner/repo/pull/1/", false, "https://github.com/owner/repo/pull/1/"), found[0]);
-        Assert.Equal(new KoppterMatch("Read the paper", true, "note:a1b2.md"), found[1]);
+        Assert.Equal(new KoppterMatch("Read the paper", true, "https://github.com/owner/repo/pull/1"), found[1]);
     }
 
     [Fact]

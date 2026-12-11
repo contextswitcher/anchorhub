@@ -328,11 +328,11 @@ function openCs(kind, taskId) {
 }
 
 // ── koppter section ───────────────────────────────────────────────────────────
-// [impl->req~ank.koppter.task-match~1]
+// [impl->req~ank.koppter.task-match~2]
 // The koppter tasks whose todo.txt line or note holds this page's URL, from
 // the same daemon lookup as ContextSwitcher. "Show in koppter" opens
-// koppter://filter?text=<key>: koppter's text filter matches the whole line,
-// and the key (the URL as written, or the note: tag) is part of it.
+// koppter://task?url=<url>&text=<description>, with the URL as the line or
+// note writes it: koppter opens the dialog of the task that holds it.
 // tasks is null when koppter is not set up or the lookup did not run.
 
 function renderKoppter(tasks) {
@@ -363,15 +363,15 @@ function renderKoppter(tasks) {
     row.className = "cs-task-row";
     const title = document.createElement("div");
     title.className = "cs-task-title";
-    title.textContent = (task.done ? "✓ " : "") + (task.description || task.key);
+    title.textContent = (task.done ? "✓ " : "") + (task.description || task.url);
     const actions = document.createElement("div");
     actions.className = "cs-actions";
     const btn = document.createElement("button");
     btn.className = "cs-btn";
     btn.textContent = "Show in koppter";
-    btn.title = "Select this task in koppter (koppter://filter?text=…)";
+    btn.title = "Open this task in koppter (koppter://task?url=…)";
     btn.addEventListener("click", () => {
-      browser.tabs.create({ url: `koppter://filter?text=${encodeURIComponent(task.key)}&show=all&future=1` });
+      browser.tabs.create({ url: `koppter://task?url=${encodeURIComponent(task.url)}&text=${encodeURIComponent(task.description ?? "")}` });
       window.close();
     });
     actions.appendChild(btn);

@@ -3,11 +3,11 @@ using AnchorHub.Core;
 
 namespace AnchorHub.Hub.Koppter;
 
-/// A koppter task that refers to a browser URL. <see cref="Key"/> is a token of
-/// the task's todo.txt line (the URL as written, or its `note:` tag), which the
-/// extension turns into `koppter://filter?text=<key>`: koppter's text filter
-/// matches the whole line, so the link shows exactly this task.
-internal sealed record KoppterMatch(string Description, bool Done, string Key);
+/// A koppter task that refers to a browser URL. <see cref="Url"/> is the URL as
+/// the task's line or note writes it, which the extension turns into
+/// `koppter://task?url=<url>&text=<description>`: koppter opens the task whose
+/// line or note holds that address.
+internal sealed record KoppterMatch(string Description, bool Done, string Url);
 
 /// Finds the koppter tasks whose todo.txt line, or whose note (`note:<name>` →
 /// `notes/<name>` next to todo.txt), contains a URL that normalises to the
@@ -16,6 +16,10 @@ internal static partial class KoppterTaskIndex
 {
     [GeneratedRegex(@"https?://[^\s<>()\[\]""'`]+")]
     private static partial Regex UrlPattern();
+
+    // koppter's Task.TAG: `http://…` and `12:30` are words, not tags.
+    [GeneratedRegex(@"^[^:\s]+:[^:\s/\\]\S*$")]
+    private static partial Regex TagPattern();
 
     [GeneratedRegex(@"\\u([0-9a-fA-F]{4})|\\(.)")]
     private static partial Regex PropertiesEscape();
@@ -56,7 +60,7 @@ internal static partial class KoppterTaskIndex
             ? ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString()
             : m.Groups[2].Value switch { "t" => "\t", "n" => "\n", "r" => "\r", "f" => "\f", var c => c });
 
-    // [impl->req~ank.koppter.task-match~1]
+    // [impl->req~ank.koppter.task-match~2]
     /// The tasks of <paramref name="todoFile"/> that refer to <paramref name="url"/>.
     public static IReadOnlyList<KoppterMatch> FindTasks(string todoFile, string url)
     {
@@ -75,7 +79,7 @@ internal static partial class KoppterTaskIndex
                 try
                 {
                     var file = Path.Combine(notes, note[5..]);
-                    if (File.Exists(file) && MatchingUrl(File.ReadAllText(file), target) is not null) key = note;
+                    if (File.Exists(file)) key = MatchingUrl(File.ReadAllText(file), target);
                 }
                 catch
                 {
@@ -94,18 +98,17 @@ internal static partial class KoppterTaskIndex
             .FirstOrDefault(u => UrlNormalizer.TryNormalize(u)?.Normalized == target);
 
     // todo.txt: optional `x`, priority `(A)`, dates; then the body, whose
-    // description is every word that is no +project, @context, #hashtag or key:value tag.
+    // description is every word that is no +project, @context, #hashtag or key:value tag —
+    // as koppter's Task.description, so that koppter finds the task by this text.
     private static string Description(string[] tokens, bool done)
     {
         var body = tokens.Skip(done ? 1 : 0)
             .SkipWhile(t => (t.Length == 3 && t[0] == '(' && t[2] == ')') || DateOnly.TryParseExact(t, "yyyy-MM-dd", out _));
-        var words = body.Where(t => !(t.Length > 1 && t[0] is '+' or '@' or '#') && !IsTag(t));
+        var words = body.Where(t => !(t.Length > 1 && (t[0] is '+' or '@' || (t[0] == '#' && IsHashtagStart(t[1])))) && !IsTag(t));
         return string.Join(' ', words);
     }
 
-    private static bool IsTag(string token)
-    {
-        var colon = token.IndexOf(':');
-        return colon > 0 && colon < token.Length - 1 && !token.Contains("//", StringComparison.Ordinal);
-    }
+    private static bool IsHashtagStart(char c) => char.IsLetter(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.CurrencySymbol;
+
+    private static bool IsTag(string token) => TagPattern().IsMatch(token) && !char.IsDigit(token[0]);
 }
