@@ -9,6 +9,7 @@ const SECTION_LIMIT = 9;
 const content       = document.getElementById("content");
 const metaSection   = document.getElementById("meta-section");
 const csSection     = document.getElementById("contextswitcher-section");
+const koppterSection = document.getElementById("koppter-section");
 const bibtexSection = document.getElementById("bibtex-section");
 const jabrefSection = document.getElementById("jabref-section");
 const refreshBtn    = document.getElementById("btn-refresh");
@@ -96,6 +97,7 @@ function renderAll({ matches, total, doi, jabref, bibtex, contextswitcher, tabTi
   currentUrl = tabUrl ?? "";
   render(matches, total);
   renderContextSwitcher(contextswitcher);
+  renderKoppter(contextswitcher?.koppter);
   if (!isEmbedded) {
     renderBibtex(bibtex);
     renderJabRef(doi, jabref, tabTitle, tabUrl);
@@ -111,7 +113,7 @@ function renderPaused() {
   p.className = "no-match";
   p.innerHTML = "<b>✗ Disabled</b> — AnchorHub is paused. Right-click the toolbar icon to resume.";
   content.appendChild(p);
-  for (const s of [csSection, metaSection, jabrefSection, bibtexSection]) if (s.isConnected) s.hidden = true;
+  for (const s of [csSection, koppterSection, metaSection, jabrefSection, bibtexSection]) if (s.isConnected) s.hidden = true;
   copyBtn.hidden      = true;
   refreshBtn.disabled = true;
 }
@@ -128,6 +130,7 @@ refreshBtn.addEventListener("click", () => {
     currentUrl = tabUrl ?? "";
     render(matches, total);
     renderContextSwitcher(contextswitcher);
+    renderKoppter(contextswitcher?.koppter);
     if (!isEmbedded) {
       renderBibtex(bibtex);
       renderJabRef(doi, jabref, tabTitle, tabUrl);
@@ -322,6 +325,60 @@ function openCs(kind, taskId) {
   const path = taskId.split("/").map(encodeURIComponent).join("/");
   browser.tabs.create({ url: `contextswitcher://${kind}/${path}` });
   window.close();
+}
+
+// ── koppter section ───────────────────────────────────────────────────────────
+// [impl->req~ank.koppter.task-match~1]
+// The koppter tasks whose todo.txt line or note holds this page's URL, from
+// the same daemon lookup as ContextSwitcher. "Show in koppter" opens
+// koppter://filter?text=<key>: koppter's text filter matches the whole line,
+// and the key (the URL as written, or the note: tag) is part of it.
+// tasks is null when koppter is not set up or the lookup did not run.
+
+function renderKoppter(tasks) {
+  koppterSection.innerHTML = "";
+  koppterSection.hidden = true;
+  koppterSection.classList.remove("section-found", "section-empty");
+  if (!adapterSettings.contextswitcher || isNameMode || !Array.isArray(tasks)) return;
+
+  koppterSection.hidden = false;
+  const found = tasks.length > 0;
+  const header = document.createElement("div");
+  header.className = "section-label contextswitcher-header";
+  header.textContent = "koppter";
+  header.appendChild(statusChip(found));
+  koppterSection.appendChild(header);
+  koppterSection.classList.add(found ? "section-found" : "section-empty");
+
+  if (!found) {
+    const p = document.createElement("p");
+    p.className = "no-match";
+    p.textContent = "No koppter task refers to this page.";
+    koppterSection.appendChild(p);
+    return;
+  }
+
+  for (const task of tasks.slice(0, SECTION_LIMIT)) {
+    const row = document.createElement("div");
+    row.className = "cs-task-row";
+    const title = document.createElement("div");
+    title.className = "cs-task-title";
+    title.textContent = (task.done ? "✓ " : "") + (task.description || task.key);
+    const actions = document.createElement("div");
+    actions.className = "cs-actions";
+    const btn = document.createElement("button");
+    btn.className = "cs-btn";
+    btn.textContent = "Show in koppter";
+    btn.title = "Select this task in koppter (koppter://filter?text=…)";
+    btn.addEventListener("click", () => {
+      browser.tabs.create({ url: `koppter://filter?text=${encodeURIComponent(task.key)}&show=all&future=1` });
+      window.close();
+    });
+    actions.appendChild(btn);
+    row.appendChild(title);
+    row.appendChild(actions);
+    koppterSection.appendChild(row);
+  }
 }
 
 // ── BibTeX section ────────────────────────────────────────────────────────────

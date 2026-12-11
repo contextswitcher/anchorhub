@@ -148,6 +148,10 @@ section shows the task title and two buttons: **Switch to task** jumps
 your whole working context to it, and **Show in app** focuses and
 selects it — both via the `contextswitcher://` deep-link protocol.
 
+A **koppter** section lists the koppter tasks that hold the page's URL,
+in their todo.txt line or in their note; **Show in koppter** opens
+koppter filtered to that task.
+
 If the URL is **not found**, the popup shows a "Copy link" button.
 Lookup results are cached for 24 hours and survive the browser
 suspending the extension's background worker; use the **↺ Refresh**
@@ -182,7 +186,8 @@ enabled or disabled independently:
 - **ContextSwitcher** — when enabled, the daemon (`ankd`) matches the
   current URL against the `browser.urls` of the task files in
   `~/.contextswitcher/tasks`, and the popup offers deep links to
-  switch to the matching task or reveal it in the app.
+  switch to the matching task or reveal it in the app. The same
+  toggle covers the koppter section (tasks in koppter's todo.txt).
 
 OneNote, JabRef, and ContextSwitcher default to enabled; Graph
 defaults to off and must be signed in once. Toggles take effect

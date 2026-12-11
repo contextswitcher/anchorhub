@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AnchorHub.Core;
 using AnchorHub.Hub.ContextSwitcher;
+using AnchorHub.Hub.Koppter;
 
 namespace AnchorHub.Hub.NativeMessaging;
 
@@ -134,6 +135,8 @@ internal sealed class MessageHandler : IDisposable
 
         var index = new ContextSwitcherTaskIndex(ContextSwitcherPaths.ResolveTasksDirectory());
         var match = index.FindTaskForUrl(url);
+        // koppter tasks ride on the same lookup; null when koppter is not set up here.
+        var todo = KoppterTaskIndex.ResolveTodoFile();
         return new
         {
             requestId,
@@ -146,6 +149,8 @@ internal sealed class MessageHandler : IDisposable
                 status     = match.Status,
                 matchedUrl = match.MatchedUrl,
             },
+            koppter = todo is null ? null
+                : KoppterTaskIndex.FindTasks(todo, url).Select(k => new { description = k.Description, done = k.Done, key = k.Key }),
         };
     }
 
