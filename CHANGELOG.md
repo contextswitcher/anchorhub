@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Calendar Versioning](https://calver.org/) with the scheme `YYYY-0M-0D`.
 
+## [Unreleased]
+
+### Added
+
+- *Copy Link* in the context menu of a folder in classic Outlook puts an `anchor://outlook/folder/…` link on the clipboard, for ContextSwitcher tasks; clicking it shows the folder in Outlook. Restart Outlook once after installing.
+
+[Unreleased]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-08...HEAD
+
 ## [2026-12-08] - 2026-12-08
 
 ### Added
