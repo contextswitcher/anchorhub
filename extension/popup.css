@@ -20,6 +20,7 @@ body {
    colours (green = match, gray = no match). */
 #content,
 #contextswitcher-section,
+#koppter-section,
 #jabref-section,
 #bibtex-section { border-left: 3px solid transparent; }
 
@@ -151,7 +152,8 @@ body {
 }
 
 /* ── ContextSwitcher section ── */
-#contextswitcher-section {
+#contextswitcher-section,
+#koppter-section {
   padding: 6px 12px 10px;
   border-top: 1px solid #e0e0e0;
 }
@@ -331,3 +333,4 @@ footer {
 
 .no-match a { color: #4a86d8; text-decoration: none; }
 .no-match a:hover { text-decoration: underline; }
+.cs-task-row .cs-actions { margin-top: 4px; }

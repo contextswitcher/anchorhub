@@ -2210,6 +2210,22 @@ section is hidden.
 
 Needs: impl
 
+### koppter tasks for the current page
+`req~ank.koppter.task-match~2`
+
+The `contextSwitcherLookup` answer also lists the koppter tasks that
+refer to the current URL: a line of koppter's todo.txt (the `todoFile`
+of koppter's `settings.properties`; `ANCHORHUB_KOPPTER_TODO` overrides
+it) that holds the URL, or whose `note:<name>` file in `notes/` next to
+todo.txt holds it, compared after URL normalisation. The popup shows a
+koppter section with each task's description (✓ when done) and a
+**Show in koppter** button that opens
+`koppter://task?url=<url>&text=<description>`, with the URL as the
+line or the note writes it, so koppter opens that task. Without a todo.txt the section is hidden; the section
+follows the ContextSwitcher adapter toggle.
+
+Needs: impl, utest
+
 ## OneNote Backlinks
 
 ### Backlinks from other applications at the top of a OneNote page
@@ -2277,11 +2293,15 @@ selected, the command exits non-zero with the reason on stderr.
 Needs: impl, utest
 
 ### Open an Outlook anchor
-`req~ank.outlook.open~1`
+`req~ank.outlook.open~2`
 
 `ankd outlook-open <anchor>` opens the item an
 `anchor://outlook/message/…` URI names in its own Outlook window, starting
-Outlook when it is not running. The item is resolved by EntryID within the
+Outlook when it is not running. An `anchor://outlook/folder/<EntryID>?…`
+URI (same query as an item's, `title` = folder name) names a mail folder
+instead: it is shown in the active Outlook window, or in a new one when
+none is open, and resolved the same way. `outlook-complete` and
+`outlook-sideline` refuse a folder link. The item is resolved by EntryID within the
 store named by `x-store`, or across all stores when `x-store` is absent:
 first the default store, then each store of the session in turn until one
 resolves the EntryID. koppter stores anchors without `x-store` to keep its
@@ -2290,13 +2310,16 @@ lines short.
 Needs: impl, utest
 
 ### Copy a link from Outlook's context menu
-`req~ank.outlook.copy-link~1`
+`req~ank.outlook.copy-link~2`
 
 In classic Outlook, the context menu of a mail in the item list has the
 entry **Copy Link**, right after **Copy**. It puts the anchor of the mail
 (the first selected item) on the clipboard as plain text, in the form of
 `req~ank.outlook.capture~1`, so it can be pasted into a ContextSwitcher
-task or a note. An item without an EntryID (not saved yet) gets a message
+task or a note. The context menu of a folder in the folder pane has a
+**Copy Link** entry too, at its end; it puts the folder's
+`anchor://outlook/folder/…` link (`req~ank.outlook.open~2`) on the
+clipboard. An item without an EntryID (not saved yet) gets a message
 instead. The entry comes from a COM add-in (.NET Framework 4.8, so no
 runtime has to be installed) that the installers register for the current
 user only: COM class and ProgID under `HKCU\Software\Classes`, the add-in

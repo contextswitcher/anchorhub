@@ -12,7 +12,7 @@ adapters for individual applications.
 | OneNote adapter | working (URL-in-page matching, page creation, name search) |
 | JabRef adapter | in progress |
 | ContextSwitcher adapter | working (task-URL matching + `contextswitcher://` deep links) |
-| Outlook adapter | in progress (classic Outlook: `ankd outlook-capture` / `outlook-open <anchor>` / `outlook-todos` / `outlook-complete <anchor>` / `outlook-blocks-sync` / `outlook-blocks-clear` / `outlook-busy` / `outlook-sideline <anchor> on|off` / `outlook-backlinks-sync` CLI; *Copy Link* in a mail's context menu copies its `anchor://outlook/…` link, and the `anchor:` URL scheme opens it; `ankd version` lists the commands of the build) |
+| Outlook adapter | in progress (classic Outlook: `ankd outlook-capture` / `outlook-open <anchor>` / `outlook-todos` / `outlook-complete <anchor>` / `outlook-blocks-sync` / `outlook-blocks-clear` / `outlook-busy` / `outlook-sideline <anchor> on|off` / `outlook-backlinks-sync` CLI; *Copy Link* in the context menu of a mail or a folder copies its `anchor://outlook/…` link, and the `anchor:` URL scheme opens it; `ankd version` lists the commands of the build) |
 | Linux host (relay to OneNote in a Windows VM) | hub-side plumbing complete, install scripts shipped — see [`docs/plan-linux-port.md`](docs/plan-linux-port.md) |
 | macOS host (Apple Silicon, Chrome — JabRef fulltext only) | native build, no OneNote/VM; installer shipped, unexercised on hardware |
 
@@ -148,6 +148,10 @@ section shows the task title and two buttons: **Switch to task** jumps
 your whole working context to it, and **Show in app** focuses and
 selects it — both via the `contextswitcher://` deep-link protocol.
 
+A **koppter** section lists the koppter tasks that hold the page's URL,
+in their todo.txt line or in their note; **Show in koppter** opens
+koppter filtered to that task.
+
 If the URL is **not found**, the popup shows a "Copy link" button.
 Lookup results are cached for 24 hours and survive the browser
 suspending the extension's background worker; use the **↺ Refresh**
@@ -182,7 +186,8 @@ enabled or disabled independently:
 - **ContextSwitcher** — when enabled, the daemon (`ankd`) matches the
   current URL against the `browser.urls` of the task files in
   `~/.contextswitcher/tasks`, and the popup offers deep links to
-  switch to the matching task or reveal it in the app.
+  switch to the matching task or reveal it in the app. The same
+  toggle covers the koppter section (tasks in koppter's todo.txt).
 
 OneNote, JabRef, and ContextSwitcher default to enabled; Graph
 defaults to off and must be signed in once. Toggles take effect

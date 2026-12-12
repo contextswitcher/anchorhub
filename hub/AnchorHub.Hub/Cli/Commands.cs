@@ -274,7 +274,8 @@ internal static class Commands
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public static int OutlookComplete(string uri) => WithAnchor(uri, Outlook.OutlookClient.Complete);
+    public static int OutlookComplete(string uri) => WithAnchor(uri, a =>
+        Outlook.OutlookClient.Complete(a.IsFolder ? throw new InvalidOperationException("the link names a folder, not an item") : a));
 
     // Reads the sync request from stdin: it can be far larger than a command line.
     // [impl->req~ank.outlook.blocks-sync~1]
@@ -352,7 +353,7 @@ internal static class Commands
     {
         if (args.Length != 2 || (args[1] != "on" && args[1] != "off"))
             return Usage("outlook-sideline needs <anchor> on|off");
-        if (OutlookAnchor.TryParse(args[0]) is not { } anchor)
+        if (OutlookAnchor.TryParse(args[0]) is not { IsFolder: false } anchor)
             return Usage("not an anchor://outlook/message/... URI");
         var on = args[1] == "on";
         var item = Outlook.OutlookClient.ReadItem(anchor);
@@ -486,7 +487,7 @@ internal static class Commands
         var anchor = OutlookAnchor.TryParse(uri);
         if (anchor is null)
         {
-            Console.Error.WriteLine("Not an anchor://outlook/message/... URI.");
+            Console.Error.WriteLine("Not an anchor://outlook/message/... or anchor://outlook/folder/... URI.");
             return 1;
         }
         action(anchor);

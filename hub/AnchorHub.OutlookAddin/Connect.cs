@@ -6,13 +6,14 @@ using AnchorHub.Core;
 namespace AnchorHub.OutlookAddin;
 
 /// <summary>
-/// Adds <i>Copy Link</i> to the context menu of a mail in Outlook's item list:
-/// it puts the item's <c>anchor://outlook/message/…</c> link on the clipboard,
+/// Adds <i>Copy Link</i> to the context menu of a mail in Outlook's item list
+/// and of a folder in the folder pane: it puts the item's
+/// <c>anchor://outlook/message/…</c> (or the folder's <c>anchor://outlook/folder/…</c>) link on the clipboard,
 /// the same link <c>ankd outlook-capture</c> prints, for ContextSwitcher tasks
 /// and koppter notes. Clicking the link later runs <c>ankd outlook-open</c>
 /// through the <c>anchor:</c> URL scheme the installer registers.
 /// </summary>
-// [impl->req~ank.outlook.copy-link~1]
+// [impl->req~ank.outlook.copy-link~2]
 [ComVisible(true)]
 [Guid("2B286A86-C23A-4457-93F2-7D15D478FC0D")]
 [ProgId("AnchorHub.OutlookAddin")]
@@ -30,6 +31,11 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
                       insertAfterMso="Copy" onAction="OnCopyLink"
                       screentip="Copy a link to this item for ContextSwitcher or koppter" />
             </contextMenu>
+            <contextMenu idMso="ContextMenuFolder">
+              <button id="AnchorHubCopyFolderLink" label="Copy Link" imageMso="HyperlinkInsert"
+                      onAction="OnCopyFolderLink"
+                      screentip="Copy a link to this folder for ContextSwitcher or koppter" />
+            </contextMenu>
           </contextMenus>
         </customUI>
         """;
@@ -41,6 +47,31 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
     public void OnBeginShutdown(ref Array custom) { }
 
     public string GetCustomUI(string ribbonId) => ribbonId == ExplorerRibbon ? CustomUi : "";
+
+    /// <summary>Ribbon callback for a folder: the context is the folder itself.</summary>
+    // [impl->req~ank.outlook.copy-link~2]
+    public void OnCopyFolderLink(object control)
+    {
+        object? folder = null;
+        try
+        {
+            folder = ((dynamic)control).Context;
+            dynamic f = folder!;
+            string entryId = f.EntryID;
+            string? storeId = null, name = null;
+            try { storeId = f.StoreID; } catch (Exception) { }
+            try { name = f.Name; } catch (Exception) { }
+            Clipboard.SetText(OutlookAnchorUri.BuildFolder(entryId, storeId, name));
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show("Could not copy the link: " + e.Message, "AnchorHub");
+        }
+        finally
+        {
+            if (folder != null && Marshal.IsComObject(folder)) Marshal.ReleaseComObject(folder);
+        }
+    }
 
     /// <summary>Ribbon callback; Office finds it by name through IDispatch.</summary>
     public void OnCopyLink(object control)

@@ -1006,7 +1006,8 @@ async function bulkLookup(urls, { concurrency = 4 } = {}) {
 // ── ContextSwitcher lookup ──────────────────────────────────────────────────
 // Asks the daemon whether this URL belongs to a ContextSwitcher task (a URL in
 // some task's browser.urls). Returns { found:true, task:{taskId,title,status,
-// matchedUrl} } or { found:false }, or null when the adapter is off / the
+// matchedUrl} } or { found:false }, plus koppter: [{description,done,key}]
+// (null when koppter is not set up), or null when the adapter is off / the
 // daemon is unreachable. Cached per URL for CACHE_TTL_MS.
 async function contextSwitcherLookup(url, { force = false } = {}) {
   if (!settings.contextswitcher || !url) return null;
@@ -1017,7 +1018,7 @@ async function contextSwitcherLookup(url, { force = false } = {}) {
   try {
     const resp = await sendRequest({ requestId: uuid(), action: "contextSwitcherLookup", url });
     const result = resp?.ok
-      ? (resp.found ? { found: true, task: resp.task } : { found: false })
+      ? { ...(resp.found ? { found: true, task: resp.task } : { found: false }), koppter: resp.koppter ?? null }
       : null;
     if (result) { csCache.set(url, { result, ts: Date.now() }); capCache(csCache); }
     return result;

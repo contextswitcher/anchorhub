@@ -32,6 +32,15 @@ internal static class OutlookClient
             }
             throw 'No item with this EntryID in any open store.'
         }
+        # Like Resolve, for a folder.
+        function ResolveFolder($ol, $entryId, $storeId) {
+            if ($storeId) { return $ol.Session.GetFolderFromID($entryId, $storeId) }
+            try { return $ol.Session.GetFolderFromID($entryId) } catch {}
+            foreach ($store in $ol.Session.Stores) {
+                try { return $ol.Session.GetFolderFromID($entryId, $store.StoreID) } catch {}
+            }
+            throw 'No folder with this EntryID in any open store.'
+        }
         # The default calendar (olFolderCalendar) of the default store, or of the one store with this display name.
         function Calendar($ol, $name) {
             if (-not $name) { return $ol.Session.GetDefaultFolder(9) }
@@ -184,9 +193,16 @@ internal static class OutlookClient
             } elseif ($req.action -eq 'open') {
                 try { $ol = [Runtime.InteropServices.Marshal]::GetActiveObject('Outlook.Application') }
                 catch { $ol = New-Object -ComObject 'Outlook.Application' }
-                $item = Resolve $ol $req.entryId $req.storeId
-                $item.Display()
-                $item.GetInspector.Activate()
+                if ($req.folder) {
+                    # Shows the folder in the main window, or in a new one when none is open.
+                    $f = ResolveFolder $ol $req.entryId $req.storeId
+                    $exp = $ol.ActiveExplorer()
+                    if ($exp) { $exp.CurrentFolder = $f; $exp.Activate() } else { $f.Display() }
+                } else {
+                    $item = Resolve $ol $req.entryId $req.storeId
+                    $item.Display()
+                    $item.GetInspector.Activate()
+                }
                 Out 'ok:' ''
             } elseif ($req.action -eq 'complete') {
                 $ol = Running
@@ -402,9 +418,9 @@ internal static class OutlookClient
         return item;
     }
 
-    // [impl->req~ank.outlook.open~1]
+    // [impl->req~ank.outlook.open~2]
     public static void Open(OutlookAnchor anchor) =>
-        Run(new { action = "open", entryId = anchor.EntryId, storeId = anchor.StoreId });
+        Run(new { action = "open", entryId = anchor.EntryId, storeId = anchor.StoreId, folder = anchor.IsFolder });
 
     /// <summary>The open items of the To-Do List of every store, shaped by <see cref="OutlookTodos"/>.</summary>
     // [impl->req~ank.outlook.todos~1]

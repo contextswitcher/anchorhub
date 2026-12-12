@@ -4,7 +4,7 @@
 #  - the anchor: URL scheme, so that a click on an anchor://outlook/... link
 #    (in ContextSwitcher, a browser, a note) runs `ankd outlook-open`.
 # Called by install.ps1 and install-chrome.ps1 after ankd.exe is in place.
-# [impl->req~ank.outlook.copy-link~1]
+# [impl->req~ank.outlook.copy-link~2]
 # [impl->req~ank.outlook.url-scheme~1]
 param(
     [Parameter(Mandatory)] [string] $InstDir
