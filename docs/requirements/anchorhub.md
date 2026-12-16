@@ -2356,6 +2356,19 @@ again when its size or write time changes.
 
 Needs: impl, utest
 
+### Mark the Outlook folders that have a context
+`req~ank.outlook.folder-icon~1`
+
+A folder with a context (`req~ank.outlook.folder-context~1`) has a gray-blue
+folder icon in classic Outlook's folder pane. The add-in sets the icons after
+Outlook has started, as Outlook does not keep them, and follows the task
+files while it runs: a link added to a task marks the folder, the last one
+removed unmarks it. Outlook offers no color for the row or its text, and it
+refuses an icon for default folders (such as the Inbox), public folders and
+the root of a mailbox; these stay unmarked.
+
+Needs: impl, utest
+
 ### Open an anchor link by clicking it
 `req~ank.outlook.url-scheme~1`
 

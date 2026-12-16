@@ -49,6 +49,20 @@ public sealed class OutlookContextsTests : IDisposable
         Assert.Equal("B", Assert.Single(contexts.Find("00AB")).Title);
     }
 
+    // [utest->req~ank.outlook.folder-icon~1]
+    [Fact]
+    public void LinkedFolders_OfAllContexts_WithTheirStore()
+    {
+        Write("papers/a.md", Task("A", "done", "00AB") + "[x](anchor://outlook/folder/00EE?title=E&v=1) x-store=77");
+        Write("papers/CONTEXTSWITCHER.md", Task("C", "active", "00CC"));
+        Write("papers/b.md", "anchor://outlook/folder/00ab?v=1 anchor://outlook/message/00FF?x-store=00CD");
+
+        var folders = new OutlookContexts(() => _dir).LinkedFolders();
+
+        Assert.Equal(new Dictionary<string, string?> { ["00AB"] = "00CD", ["00CC"] = "00CD", ["00EE"] = null },
+            folders.ToDictionary(f => f.Key.ToUpperInvariant(), f => f.Value));
+    }
+
     [Fact]
     public void Find_NoTasksDirectory_IsNoContext() =>
         Assert.Empty(new OutlookContexts(() => Path.Combine(_dir, "none")).Find("00AB"));

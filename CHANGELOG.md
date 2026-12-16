@@ -10,6 +10,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 ### Added
 
 - Below *Copy Link* in the context menu of a folder in classic Outlook, *Context: …* names the ContextSwitcher task or category that holds the folder's link and selects it there on a click; *No context* says that there is none. Restart Outlook once after installing.
+- Folders whose link a ContextSwitcher task or category holds have a gray-blue icon in the folder pane of classic Outlook, except default folders such as the Inbox, where Outlook allows none.
 
 ### Fixed
 

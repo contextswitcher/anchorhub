@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Threading;
 using System.Windows.Forms;
 using System.Xml.Linq;
 using AnchorHub.Core;
@@ -56,19 +55,36 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
 
     private readonly OutlookContexts _contexts = new OutlookContexts(ContextSwitcherPaths.ResolveTasksDirectory);
 
-    // The first lookup reads every task file; done here, the first right-click
-    // does not wait for it.
-    public void OnConnection(object application, int connectMode, object addInInst, ref Array custom) =>
-        ThreadPool.QueueUserWorkItem(_ =>
-        {
-            try { _contexts.Find(""); }
-            catch (Exception) { }
-        });
+    private object? _application;
+    private FolderMarks? _marks;
 
-    public void OnDisconnection(int removeMode, ref Array custom) { }
+    public void OnConnection(object application, int connectMode, object addInInst, ref Array custom)
+    {
+        _application = application;
+        // Switched on in a running Outlook (ext_cm_AfterStartup): no OnStartupComplete follows.
+        if (connectMode == 0) StartMarks();
+    }
+
+    // Its first scan reads every task file in the background, so the first
+    // right-click does not wait for that either.
+    private void StartMarks()
+    {
+        if (_marks != null || _application == null) return;
+        try { _marks = new FolderMarks(((dynamic)_application).Session, _contexts, ContextSwitcherPaths.ResolveTasksDirectory()); }
+        catch (Exception) { } // the menu entries work without the icons
+    }
+
+    private void StopMarks()
+    {
+        _marks?.Dispose();
+        _marks = null;
+        _application = null;
+    }
+
+    public void OnDisconnection(int removeMode, ref Array custom) => StopMarks();
     public void OnAddInsUpdate(ref Array custom) { }
-    public void OnStartupComplete(ref Array custom) { }
-    public void OnBeginShutdown(ref Array custom) { }
+    public void OnStartupComplete(ref Array custom) => StartMarks();
+    public void OnBeginShutdown(ref Array custom) => StopMarks();
 
     public string GetCustomUI(string ribbonId) => ribbonId == ExplorerRibbon ? CustomUi : "";
 

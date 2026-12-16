@@ -43,7 +43,7 @@ public sealed class OutlookContexts
     private const string TemplateFile = "TEMPLATE.md";
 
     private static readonly Regex FolderLink =
-        new Regex(Regex.Escape(OutlookAnchorUri.FolderPrefix) + "([0-9A-Za-z]+)", RegexOptions.IgnoreCase);
+        new Regex(Regex.Escape(OutlookAnchorUri.FolderPrefix) + "([0-9A-Za-z]+)(?:\\?(?:\\S*?&)?x-store=([0-9A-Za-z]+))?", RegexOptions.IgnoreCase);
 
     private readonly Func<string> _tasksDir;
     private readonly object _lock = new object();
@@ -58,11 +58,26 @@ public sealed class OutlookContexts
         {
             Refresh();
             return _files.Values
-                .Where(f => f.Context != null && f.FolderIds.Contains(entryId))
+                .Where(f => f.Context != null && f.Folders.ContainsKey(entryId))
                 .Select(f => f.Context!)
                 .OrderBy(c => c.Status == "active" ? 0 : 1)
                 .ThenBy(c => c.Title, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
+        }
+    }
+
+    /// <summary>EntryID to StoreID (null when the link names none) of every folder some context links to.</summary>
+    // [impl->req~ank.outlook.folder-icon~1]
+    public IReadOnlyDictionary<string, string?> LinkedFolders()
+    {
+        lock (_lock)
+        {
+            Refresh();
+            var folders = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var folder in _files.Values.Where(f => f.Context != null).SelectMany(f => f.Folders))
+                if (!folders.TryGetValue(folder.Key, out var store) || store == null)
+                    folders[folder.Key] = folder.Value;
+            return folders;
         }
     }
 
@@ -111,8 +126,9 @@ public sealed class OutlookContexts
         using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         using (var reader = new StreamReader(stream))
             content = reader.ReadToEnd();
-        foreach (Match match in FolderLink.Matches(content)) known.FolderIds.Add(match.Groups[1].Value);
-        if (known.FolderIds.Count == 0) return known;
+        foreach (Match match in FolderLink.Matches(content)) 
+            known.Folders[match.Groups[1].Value] = match.Groups[2].Success ? match.Groups[2].Value : null;
+        if (known.Folders.Count == 0) return known;
 
         if (file.Name.Equals(CategoryFile, StringComparison.OrdinalIgnoreCase))
         {
@@ -168,7 +184,7 @@ public sealed class OutlookContexts
 
         public long Length { get; }
         public DateTime Written { get; }
-        public HashSet<string> FolderIds { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string?> Folders { get; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         public OutlookContext? Context { get; set; }
     }
 }
