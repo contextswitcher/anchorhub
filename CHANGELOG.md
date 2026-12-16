@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Calendar Versioning](https://calver.org/) with the scheme `YYYY-0M-0D`.
 
-## [Unreleased]
+## [2026-12-15] - 2026-12-15
 
 ### Added
 
@@ -18,7 +18,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/) with the 
 
 - Installing while Outlook runs updates the Outlook add-in too, taking effect at Outlook's next start; before, the old one stayed until an installation with Outlook closed.
 
-[Unreleased]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-11...HEAD
+[2026-12-15]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-11...v2026-12-15
 
 ## [2026-12-11] - 2026-12-11
 
