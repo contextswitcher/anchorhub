@@ -4,7 +4,7 @@
 #  - the anchor: URL scheme, so that a click on an anchor://outlook/... link
 #    (in ContextSwitcher, a browser, a note) runs `ankd outlook-open`.
 # Called by install.ps1 and install-chrome.ps1 after ankd.exe is in place.
-# [impl->req~ank.outlook.copy-link~2]
+# [impl->req~ank.outlook.copy-link~3]
 # [impl->req~ank.outlook.url-scheme~1]
 param(
     [Parameter(Mandatory)] [string] $InstDir
@@ -23,14 +23,15 @@ $out  = Join-Path $PSScriptRoot 'bin\outlook-addin'
 dotnet build $proj -c Release -o $out
 if ($LASTEXITCODE -ne 0) { throw 'dotnet build of the Outlook add-in failed' }
 
-# A running Outlook holds the loaded DLL; keep the old one then, the
-# registration below still points to the right place.
+# A running Outlook holds the loaded DLL: it cannot be overwritten, but renamed.
+# Outlook keeps the renamed one until it restarts; the next install deletes it.
 New-Item -ItemType Directory -Force -Path $AddinDir | Out-Null
 $built = Join-Path $out "$ProgId.dll"
 $same  = (Test-Path $Dll) -and ((Get-FileHash $built).Hash -eq (Get-FileHash $Dll).Hash)
 if (-not $same) {
-    try { Copy-Item $built $Dll -Force }
-    catch { Write-Warning "Outlook has the add-in loaded; close Outlook and install again to update it ($_)." }
+    Get-ChildItem $AddinDir -Filter "$ProgId.*.old" | Remove-Item -Force -ErrorAction SilentlyContinue
+    if (Test-Path $Dll) { Move-Item $Dll (Join-Path $AddinDir "$ProgId.$([guid]::NewGuid()).old") }
+    Copy-Item $built $Dll
 }
 
 Write-Host 'Registering the Outlook add-in in HKCU...'
@@ -73,4 +74,4 @@ Set-ItemProperty $scheme -Name 'URL Protocol' -Value ''
 Set-ItemProperty "$scheme\shell\open\command" -Name '(Default)' `
     -Value "conhost.exe --headless `"$InstDir\ankd.exe`" outlook-open `"%1`""
 
-Write-Host 'Outlook: restart Outlook once to get "Copy Link" in the context menu of a mail.'
+Write-Host 'Outlook: restart Outlook once to get "Copy Link" in the context menu of a mail or a folder.'

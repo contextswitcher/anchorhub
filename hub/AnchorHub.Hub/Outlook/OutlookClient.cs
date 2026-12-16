@@ -67,6 +67,22 @@ internal static class OutlookClient
             if ($it.IsRecurring) { return $false }
             return ($it.MeetingStatus -eq 0)                                            # olNonMeeting
         }
+        # Why a linked item must not be deleted, or '' when it may be: only plain, single
+        # appointments of the user. Deleting a meeting concerns its attendees, and the
+        # link to one date of a series names the whole series.
+        function WhyKeep($it) {
+            if ($it.Class -ne 26) { return 'not an appointment' }
+            if ($it.IsRecurring) { return 'a recurring series' }
+            if ($it.MeetingStatus -ne 0) { return 'a meeting with others' }
+            if (IsOwn $it) { return 'a block of koppter' }
+            return ''
+        }
+        # The item of a link; $null when it is gone or already in Deleted Items.
+        function Appointment($ol, $l) {
+            try { $it = Resolve $ol $l.entryId $l.storeId } catch { return $null }
+            try { if ($it.Parent.EntryID -eq $it.Parent.Store.GetDefaultFolder(3).EntryID) { return $null } } catch {}
+            return $it
+        }
         function Fmt($d) { $d.ToString('yyyy-MM-ddTHH:mm', [Globalization.CultureInfo]::InvariantCulture) }
         function HasCategory($c, $name) {
             if (-not $c) { return $false }
@@ -327,6 +343,39 @@ internal static class OutlookClient
                     meetingStatus = if ($isAppt) { [int]$it.MeetingStatus } else { 0 }
                     separator     = [Globalization.CultureInfo]::CurrentCulture.TextInfo.ListSeparator
                 }))
+            } elseif ($req.action -eq 'appointments-read') {
+                $ol = Running
+                $list = New-Object System.Collections.ArrayList
+                foreach ($l in $req.links) {
+                    $row = [ordered]@{ state = 'gone'; reason = ''; subject = ''; start = ''; end = ''; allDay = $false }
+                    $it = Appointment $ol $l
+                    if ($null -ne $it) {
+                        $row.subject = [string]$it.Subject
+                        $row.reason = WhyKeep $it
+                        $row.state = if ($it.Class -ne 26) { 'other' } elseif ($row.reason) { 'protected' } else { 'deletable' }
+                        if ($it.Class -eq 26) { $row.start = Fmt $it.Start; $row.end = Fmt $it.End; $row.allDay = [bool]$it.AllDayEvent }
+                    }
+                    [void]$list.Add($row)
+                }
+                Out 'ok:' (ConvertTo-Json -InputObject @($list) -Compress -Depth 3)
+            } elseif ($req.action -eq 'appointments-delete') {
+                $ol = Running
+                $deleted = New-Object System.Collections.ArrayList
+                $failed = New-Object System.Collections.ArrayList
+                foreach ($l in $req.links) {
+                    try {
+                        # Re-read and re-check right before the deletion.
+                        $it = Appointment $ol $l
+                        if ($null -eq $it) { throw 'not found in Outlook' }
+                        $why = WhyKeep $it
+                        if ($why) { throw $why }
+                        if ((Fmt $it.Start) -cne [string]$l.start) { throw 'moved to another time meanwhile' }
+                        $row = [ordered]@{ entryId = $it.EntryID; start = (Fmt $it.Start); subject = [string]$it.Subject }
+                        $it.Delete()
+                        [void]$deleted.Add($row)
+                    } catch { [void]$failed.Add([ordered]@{ link = $l.link; error = $_.Exception.Message }) }
+                }
+                Out 'ok:' (ConvertTo-Json -Compress -Depth 3 -InputObject ([ordered]@{ deleted = @($deleted); failed = @($failed) }))
             } elseif ($req.action -eq 'categories-set') {
                 # Re-read and re-check right before the change; only Categories is written.
                 $ol = Running
@@ -467,6 +516,30 @@ internal static class OutlookClient
             colors = true,
         }))!.AsObject();
         return (KoppterBlocks.ParseItems(result["items"]), OutlookCategories.ParseColors(result["colors"]));
+    }
+
+    /// <summary>What each link names now: state, reason, subject, start, end, allDay.</summary>
+    // [impl->req~ank.outlook.appointments~1]
+    public static JsonArray Appointments(IReadOnlyList<(string Link, OutlookAnchor Anchor)> links) =>
+        OutlookAppointments.Shape(links.Select(l => l.Link).ToList(), JsonNode.Parse(Run(new
+        {
+            action = "appointments-read",
+            links = links.Select(l => new { entryId = l.Anchor.EntryId, storeId = l.Anchor.StoreId }).ToArray(),
+        }))!.AsArray());
+
+    /// <summary>Deletes appointments, each re-checked by the script right before; every deletion is logged.</summary>
+    // [impl->req~ank.outlook.appointments-delete~1]
+    public static JsonObject DeleteAppointments(IReadOnlyList<AppointmentDeletion> deletions)
+    {
+        var result = JsonNode.Parse(Run(new
+        {
+            action = "appointments-delete",
+            links = deletions.Select(d => new { link = d.Link, entryId = d.Anchor.EntryId, storeId = d.Anchor.StoreId, start = d.Start }).ToArray(),
+        }))!.AsObject();
+        var deleted = result["deleted"] as JsonArray ?? [];
+        foreach (var d in deleted)
+            Log($"outlook-appointments deleted entryId={(string?)d?["entryId"]} start={(string?)d?["start"]} subject={JsonSerializer.Serialize((string?)d?["subject"])}");
+        return new JsonObject { ["deleted"] = deleted.Count, ["failed"] = result["failed"]?.DeepClone() ?? new JsonArray() };
     }
 
     /// <summary>An item resolved from an anchor, as <c>outlook-sideline</c> needs it.</summary>

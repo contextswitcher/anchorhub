@@ -23,7 +23,7 @@ public class OutlookAnchorTests
     }
 
     // The Outlook add-in's Copy Link builds the anchor with OutlookAnchorUri alone.
-    // [utest->req~ank.outlook.copy-link~2]
+    // [utest->req~ank.outlook.copy-link~3]
     [Fact]
     public void AddinBuilder_RoundTripsThroughTryParse()
     {
@@ -32,7 +32,7 @@ public class OutlookAnchorTests
             OutlookAnchor.TryParse(uri));
     }
 
-    // [utest->req~ank.outlook.copy-link~2]
+    // [utest->req~ank.outlook.copy-link~3]
     [Fact]
     public void Folder_RoundTripsAndKeepsItsKind()
     {
