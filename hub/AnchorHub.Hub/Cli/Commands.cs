@@ -394,7 +394,7 @@ internal static class Commands
             var items = Outlook.OutlookClient.BacklinkItems(calendar, from, from.AddDays(days));
 
             using var onenote = new OneNoteClient();
-            var tasks = new ContextSwitcher.ContextSwitcherTaskIndex(ContextSwitcher.ContextSwitcherPaths.ResolveTasksDirectory());
+            var tasks = new ContextSwitcher.ContextSwitcherTaskIndex(ContextSwitcherPaths.ResolveTasksDirectory());
             var pageLinks = new Dictionary<string, string>();
             var notesFor = new Dictionary<string, List<BacklinkLink>>();
             var lineFor = new Dictionary<string, BacklinkLine?>();

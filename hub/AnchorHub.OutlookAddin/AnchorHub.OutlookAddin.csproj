@@ -14,8 +14,11 @@
 
   <ItemGroup>
     <Compile Include="..\AnchorHub.Core\OutlookAnchorUri.cs" Link="OutlookAnchorUri.cs" />
+    <Compile Include="..\AnchorHub.Core\OutlookContexts.cs" Link="OutlookContexts.cs" />
+    <Compile Include="..\AnchorHub.Core\ContextSwitcherPaths.cs" Link="ContextSwitcherPaths.cs" />
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml.Linq" />
   </ItemGroup>
 
 </Project>

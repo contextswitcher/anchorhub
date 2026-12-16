@@ -2327,6 +2327,33 @@ under `HKCU\Software\Microsoft\Office\Outlook\Addins` with load at
 startup. The add-in and `ankd` build the anchor from the same source file,
 so both always yield the same link.
 
+The installers replace the add-in while Outlook runs: the loaded DLL is
+renamed, as it cannot be overwritten, and the new one takes effect when
+Outlook starts again.
+
+Needs: impl, utest
+
+### Show the context of an Outlook folder
+`req~ank.outlook.folder-context~1`
+
+Below **Copy Link**, the context menu of a folder in classic Outlook's
+folder pane tells where the folder belongs in ContextSwitcher: to the tasks
+and categories whose file (`<task>.md`, `CONTEXTSWITCHER.md`) holds the
+folder's `anchor://outlook/folder/<EntryID>` link anywhere, compared by
+EntryID.
+
+- None: **No context**, disabled.
+- One: **Context: \<title>**, for a category its name. A click selects it
+  in ContextSwitcher through its `contextswitcher://task/…` or
+  `contextswitcher://category/…` link.
+- Several: **\<n> contexts**, a submenu with one such entry each, active
+  ones first.
+
+A suspended or done task carries its status in parentheses. The add-in reads
+the task files itself, so the entry works without `ankd` and without a
+running ContextSwitcher; it keeps what it found per file and reads a file
+again when its size or write time changes.
+
 Needs: impl, utest
 
 ### Open an anchor link by clicking it

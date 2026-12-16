@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Calendar Versioning](https://calver.org/) with the scheme `YYYY-0M-0D`.
 
+## [Unreleased]
+
+### Added
+
+- Below *Copy Link* in the context menu of a folder in classic Outlook, *Context: …* names the ContextSwitcher task or category that holds the folder's link and selects it there on a click; *No context* says that there is none. Restart Outlook once after installing.
+
+### Fixed
+
+- Installing while Outlook runs updates the Outlook add-in too, taking effect at Outlook's next start; before, the old one stayed until an installation with Outlook closed.
+
+[Unreleased]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-11...HEAD
+
 ## [2026-12-11] - 2026-12-11
 
 ### Added

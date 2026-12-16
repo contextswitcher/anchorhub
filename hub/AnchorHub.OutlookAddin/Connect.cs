@@ -1,6 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
+using System.Xml.Linq;
 using AnchorHub.Core;
 
 namespace AnchorHub.OutlookAddin;
@@ -12,7 +17,10 @@ namespace AnchorHub.OutlookAddin;
 /// the same link <c>ankd outlook-capture</c> prints, for ContextSwitcher tasks
 /// and koppter notes. Clicking the link later runs <c>ankd outlook-open</c>
 /// through the <c>anchor:</c> URL scheme the installer registers.
+/// Below the folder's <i>Copy Link</i>, an entry names the ContextSwitcher task
+/// or category that holds the folder's link, or says <i>No context</i>.
 /// </summary>
+// [impl->req~ank.outlook.folder-context~1]
 // [impl->req~ank.outlook.copy-link~2]
 [ComVisible(true)]
 [Guid("2B286A86-C23A-4457-93F2-7D15D478FC0D")]
@@ -35,12 +43,28 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
               <button id="AnchorHubCopyFolderLink" label="Copy Link" imageMso="HyperlinkInsert"
                       onAction="OnCopyFolderLink"
                       screentip="Copy a link to this folder for ContextSwitcher or koppter" />
+              <button id="AnchorHubFolderContext" getLabel="GetContextLabel"
+                      getVisible="IsOneContextOrNone" getEnabled="HasContext" onAction="OnOpenContext" />
+              <dynamicMenu id="AnchorHubFolderContexts" getLabel="GetContextLabel"
+                      getVisible="AreSeveralContexts" getContent="GetContexts" />
             </contextMenu>
           </contextMenus>
         </customUI>
         """;
 
-    public void OnConnection(object application, int connectMode, object addInInst, ref Array custom) { }
+    private static readonly XNamespace RibbonXml = "http://schemas.microsoft.com/office/2009/07/customui";
+
+    private readonly OutlookContexts _contexts = new OutlookContexts(ContextSwitcherPaths.ResolveTasksDirectory);
+
+    // The first lookup reads every task file; done here, the first right-click
+    // does not wait for it.
+    public void OnConnection(object application, int connectMode, object addInInst, ref Array custom) =>
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { _contexts.Find(""); }
+            catch (Exception) { }
+        });
+
     public void OnDisconnection(int removeMode, ref Array custom) { }
     public void OnAddInsUpdate(ref Array custom) { }
     public void OnStartupComplete(ref Array custom) { }
@@ -66,6 +90,69 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
         catch (Exception e)
         {
             MessageBox.Show("Could not copy the link: " + e.Message, "AnchorHub");
+        }
+        finally
+        {
+            if (folder != null && Marshal.IsComObject(folder)) Marshal.ReleaseComObject(folder);
+        }
+    }
+
+    public string GetContextLabel(object control)
+    {
+        var found = ContextsOf(control);
+        return found.Count switch
+        {
+            0 => "No context",
+            1 => "Context: " + Escape(found[0].Label),
+            _ => found.Count + " contexts",
+        };
+    }
+
+    public bool HasContext(object control) => ContextsOf(control).Count > 0;
+
+    public bool IsOneContextOrNone(object control) => ContextsOf(control).Count < 2;
+
+    public bool AreSeveralContexts(object control) => ContextsOf(control).Count > 1;
+
+    /// <summary>The submenu of a folder several tasks or categories hold.</summary>
+    public string GetContexts(object control) =>
+        new XElement(RibbonXml + "menu", ContextsOf(control).Select((context, i) =>
+            new XElement(RibbonXml + "button",
+                new XAttribute("id", "AnchorHubContext" + i),
+                new XAttribute("label", Escape(context.Label)),
+                new XAttribute("tag", context.Url),
+                new XAttribute("onAction", nameof(OnOpenTaggedContext))))).ToString();
+
+    public void OnOpenContext(object control)
+    {
+        var found = ContextsOf(control);
+        if (found.Count > 0) Open(found[0].Url);
+    }
+
+    public void OnOpenTaggedContext(object control) => Open((string)((dynamic)control).Tag);
+
+    private static void Open(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) { MessageBox.Show("Could not open ContextSwitcher: " + e.Message, "AnchorHub"); }
+    }
+
+    // A label's & marks the access key.
+    private static string Escape(string label) => label.Replace("&", "&&");
+
+    // An exception in a callback would let Outlook drop the entry or the add-in.
+    private IReadOnlyList<OutlookContext> ContextsOf(object control)
+    {
+        object? folder = null;
+        try
+        {
+            folder = ((dynamic)control).Context;
+            string entryId = ((dynamic)folder!).EntryID;
+            return _contexts.Find(entryId);
+        }
+        catch (Exception)
+        {
+            return Array.Empty<OutlookContext>();
         }
         finally
         {
