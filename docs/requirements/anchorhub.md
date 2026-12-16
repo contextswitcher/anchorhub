@@ -2310,13 +2310,14 @@ lines short.
 Needs: impl, utest
 
 ### Copy a link from Outlook's context menu
-`req~ank.outlook.copy-link~2`
+`req~ank.outlook.copy-link~3`
 
 In classic Outlook, the context menu of a mail in the item list has the
-entry **Copy Link**, right after **Copy**. It puts the anchor of the mail
-(the first selected item) on the clipboard as plain text, in the form of
+entry **Copy Link**, right after **Copy**. It puts the anchor of each
+selected item on the clipboard as plain text, one per line, in the form of
 `req~ank.outlook.capture~1`, so it can be pasted into a ContextSwitcher
-task or a note. The context menu of a folder in the folder pane has a
+task or a note. The context menu of an appointment in the calendar has the
+same entry at its end; the link to one date of a series names the series. The context menu of a folder in the folder pane has a
 **Copy Link** entry too, at its end; it puts the folder's
 `anchor://outlook/folder/…` link (`req~ank.outlook.open~2`) on the
 clipboard. An item without an EntryID (not saved yet) gets a message
@@ -2511,6 +2512,45 @@ koppter's own blocks, items whose subject ends with ` [koppter]` and items
 with the category `AnchorHub` (the mirrors of `outlook-backlinks-sync`) are
 left out, so koppter does not plan around its own blocks or a meeting twice. `from` must be before
 `to`. The command reads only.
+
+Needs: impl, utest
+
+### Tell what linked appointments are
+`req~ank.outlook.appointments~1`
+
+`ankd outlook-appointments` reads `{"links": ["anchor://outlook/message/…",
+…]}` from stdin and prints one line: a JSON array with one element per link,
+in the same order.
+
+| Field | Value |
+|---|---|
+| `link` | the link as given |
+| `state` | `deletable`: a single appointment of the user alone; `protected`: an appointment that `outlook-appointments-delete` refuses; `other`: no appointment, such as a mail; `gone`: not found in any open store, or in Deleted Items |
+| `reason` | why it is `protected` or `other`, else `""` |
+| `subject` | subject |
+| `start`, `end` | `yyyy-MM-ddTHH:mm`, `""` without an appointment |
+| `allDay` | bool |
+
+It reads only, and does not start Outlook: when Outlook is not running, it
+exits non-zero with the reason on stderr.
+
+Needs: impl, utest
+
+### Delete linked appointments
+`req~ank.outlook.appointments-delete~1`
+
+`ankd outlook-appointments-delete` reads `{"appointments": [{"link":
+"anchor://outlook/message/…", "start": "yyyy-MM-ddTHH:mm"}, …]}` from stdin
+and moves these appointments to Deleted Items. `start` is the one the user
+saw when confirming. Right before each deletion the item is read again and
+left alone when it is no appointment, recurring (its link names the whole
+series), a meeting with others (organized or received), one of koppter's
+blocks, or no longer starts at `start`. An invalid request is refused as a
+whole, before Outlook is asked. Each deletion is written to the AnchorHub
+log with EntryID, start and subject. The command prints one line
+`{"deleted": n, "failed": [{"link", "error"}]}`. It never deletes on its own:
+ContextSwitcher calls it for the appointments the user ticked when deleting a
+task.
 
 Needs: impl, utest
 

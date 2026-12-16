@@ -346,6 +346,34 @@ internal static class Commands
         return 0;
     }
 
+    // [impl->req~ank.outlook.appointments~1]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static int OutlookAppointmentsRead()
+    {
+        IReadOnlyList<(string, OutlookAnchor)> links;
+        try { links = OutlookAppointments.ParseLinks(ReadStdin()); }
+        catch (FormatException ex) { return Usage($"invalid request: {ex.Message}"); }
+        Console.WriteLine(Outlook.OutlookClient.Appointments(links).ToJsonString());
+        return 0;
+    }
+
+    // [impl->req~ank.outlook.appointments-delete~1]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static int OutlookAppointmentsDelete()
+    {
+        IReadOnlyList<AppointmentDeletion> deletions;
+        try { deletions = OutlookAppointments.ParseDeletions(ReadStdin()); }
+        catch (FormatException ex) { return Usage($"invalid request: {ex.Message}"); }
+        Console.WriteLine(Outlook.OutlookClient.DeleteAppointments(deletions).ToJsonString());
+        return 0;
+    }
+
+    private static string ReadStdin()
+    {
+        using var reader = new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false));
+        return reader.ReadToEnd();
+    }
+
     // Changes only the categories of one appointment (for a series: the master).
     // [impl->req~ank.outlook.sideline~1]
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

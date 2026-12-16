@@ -10,7 +10,7 @@ using AnchorHub.Core;
 namespace AnchorHub.OutlookAddin;
 
 /// <summary>
-/// Adds <i>Copy Link</i> to the context menu of a mail in Outlook's item list
+/// Adds <i>Copy Link</i> to the context menu of a mail or appointment in Outlook's item list or calendar
 /// and of a folder in the folder pane: it puts the item's
 /// <c>anchor://outlook/message/…</c> (or the folder's <c>anchor://outlook/folder/…</c>) link on the clipboard,
 /// the same link <c>ankd outlook-capture</c> prints, for ContextSwitcher tasks
@@ -20,7 +20,7 @@ namespace AnchorHub.OutlookAddin;
 /// or category that holds the folder's link, or says <i>No context</i>.
 /// </summary>
 // [impl->req~ank.outlook.folder-context~1]
-// [impl->req~ank.outlook.copy-link~2]
+// [impl->req~ank.outlook.copy-link~3]
 [ComVisible(true)]
 [Guid("2B286A86-C23A-4457-93F2-7D15D478FC0D")]
 [ProgId("AnchorHub.OutlookAddin")]
@@ -37,6 +37,11 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
               <button id="AnchorHubCopyLink" label="Copy Link" imageMso="HyperlinkInsert"
                       insertAfterMso="Copy" onAction="OnCopyLink"
                       screentip="Copy a link to this item for ContextSwitcher or koppter" />
+            </contextMenu>
+            <contextMenu idMso="ContextMenuCalendarItem">
+              <button id="AnchorHubCopyAppointmentLink" label="Copy Link" imageMso="HyperlinkInsert"
+                      onAction="OnCopyLink"
+                      screentip="Copy a link to each selected appointment for ContextSwitcher or koppter" />
             </contextMenu>
             <contextMenu idMso="ContextMenuFolder">
               <button id="AnchorHubCopyFolderLink" label="Copy Link" imageMso="HyperlinkInsert"
@@ -89,7 +94,7 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
     public string GetCustomUI(string ribbonId) => ribbonId == ExplorerRibbon ? CustomUi : "";
 
     /// <summary>Ribbon callback for a folder: the context is the folder itself.</summary>
-    // [impl->req~ank.outlook.copy-link~2]
+    // [impl->req~ank.outlook.copy-link~3]
     public void OnCopyFolderLink(object control)
     {
         object? folder = null;
@@ -179,24 +184,20 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
     /// <summary>Ribbon callback; Office finds it by name through IDispatch.</summary>
     public void OnCopyLink(object control)
     {
-        object? selection = null, item = null;
+        object? selection = null;
         try
         {
             selection = ((dynamic)control).Context;
             dynamic sel = selection!;
-            if (sel.Count < 1) return;
-            item = sel.Item(1);
-            dynamic it = item!;
-            string entryId = it.EntryID;
-            if (string.IsNullOrEmpty(entryId))
+            var links = new List<string>();
+            for (int i = 1; i <= (int)sel.Count; i++)
             {
-                MessageBox.Show("The item is not saved yet, so it has no link.", "AnchorHub");
-                return;
+                var link = LinkOf((object)sel.Item(i));
+                // Several dates of a series have the same EntryID.
+                if (link != null && !links.Contains(link)) links.Add(link);
             }
-            string? storeId = null, subject = null;
-            try { storeId = it.Parent.StoreID; } catch (Exception) { }
-            try { subject = it.Subject; } catch (Exception) { }
-            Clipboard.SetText(OutlookAnchorUri.Build(entryId, storeId, subject));
+            if (links.Count > 0) Clipboard.SetText(string.Join("\r\n", links));
+            else MessageBox.Show("The item is not saved yet, so it has no link.", "AnchorHub");
         }
         catch (Exception e)
         {
@@ -204,8 +205,26 @@ public sealed class Connect : IDTExtensibility2, IRibbonExtensibility
         }
         finally
         {
-            if (item != null && Marshal.IsComObject(item)) Marshal.ReleaseComObject(item);
             if (selection != null && Marshal.IsComObject(selection)) Marshal.ReleaseComObject(selection);
+        }
+    }
+
+    // Null for an item not saved yet.
+    private static string? LinkOf(object item)
+    {
+        try
+        {
+            dynamic it = item;
+            string entryId = it.EntryID;
+            if (string.IsNullOrEmpty(entryId)) return null;
+            string? storeId = null, subject = null;
+            try { storeId = it.Parent.StoreID; } catch (Exception) { }
+            try { subject = it.Subject; } catch (Exception) { }
+            return OutlookAnchorUri.Build(entryId, storeId, subject);
+        }
+        finally
+        {
+            if (Marshal.IsComObject(item)) Marshal.ReleaseComObject(item);
         }
     }
 }

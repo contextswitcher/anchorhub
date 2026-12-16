@@ -18,6 +18,7 @@ internal static class VersionInfo
         "lookup", "lookup-name", "search-wsi",
         "outlook-capture", "outlook-open", "outlook-todos", "outlook-complete",
         "outlook-blocks-sync", "outlook-blocks-clear", "outlook-busy", "outlook-sideline",
+        "outlook-appointments", "outlook-appointments-delete",
         "onenote-backlinks-sync", "outlook-backlinks-sync",
     ];
 
