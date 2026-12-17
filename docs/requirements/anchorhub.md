@@ -2273,6 +2273,30 @@ time. On success, `ankd` prints `{"updated": n, "removed": n,
 
 Needs: impl, utest
 
+### Icons on the section tabs with backlinks
+`req~ank.onenote.tab-icons~1`
+
+`ankd onenote-tab-icons <source>` runs until its stdin closes. Meanwhile,
+each section tab of each OneNote window shows the icon of the source left
+of its name when a link the source last sent to
+`ankd onenote-backlinks-sync` names the section or one of its pages;
+faded when all these links are `done`. A tab without the icon is thus a
+section that no item of the source links to.
+
+A page counts for the section it is in now, even when its link still
+names the section it was moved from. The tabs of a window are matched
+with OneNote's hierarchy by their names and the name of their section
+group or notebook; tabs that match no group show no icon.
+
+The notebooks are not changed. The icons lie in a window of `ankd` over
+the tabs that lets clicks through and takes no focus. It follows its
+OneNote window when that is moved, covered, minimized, closed or on
+another virtual desktop. Tabs that change without an event of Windows (a
+renamed section) are up to date within two seconds while the window is in
+use. `ankd` does not start OneNote and does not keep it running.
+
+Needs: impl, utest
+
 ## Outlook Integration
 
 Classic desktop Outlook, reached over COM (Windows only). An Outlook item

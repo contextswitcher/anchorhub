@@ -268,6 +268,12 @@ loses its link, and the block goes when no link is left. The block carries
 a marker, so AnchorHub only ever rewrites its own. `--all` rewrites every
 block, e.g. after editing one by hand.
 
+`ankd onenote-tab-icons contextswitcher` shows the same icon on the section
+tabs these links lead to, faded when all their tasks are done, so a section
+without a task stands out. ContextSwitcher keeps it running; it ends when its
+stdin closes. The icons lie over the OneNote window; the notebook does not
+change.
+
 ### Diagnostic CLI
 
 ```powershell
