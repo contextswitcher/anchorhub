@@ -5,13 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Calendar Versioning](https://calver.org/) with the scheme `YYYY-0M-0D`.
 
-## [Unreleased]
+## [2026-12-17] - 2026-12-17
 
 ### Added
 
 - OneNote's section tabs show the ContextSwitcher icon when a task or category links to the section or one of its pages, faded when all of these tasks are done. A tab without it has no task yet. The notebooks stay unchanged. Needs the latest ContextSwitcher, which runs the new `ankd onenote-tab-icons`.
 
-[Unreleased]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-15...HEAD
+[2026-12-17]: https://github.com/contextswitcher/anchorhub/compare/v2026-12-15...v2026-12-17
 
 ## [2026-12-15] - 2026-12-15
 
