@@ -594,6 +594,12 @@ internal static class Commands
         finally { mutex.ReleaseMutex(); }
     }
 
+    // Shows the icon of a source on the OneNote section tabs its links lead to, until stdin closes.
+    // [impl->req~ank.onenote.tab-icons~1]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static int OneNoteTabIcons(string source) =>
+        AnchorHub.Hub.NativeMessaging.OneNoteTabIcons.Run(source, BacklinkStatePath);
+
     // Returns the page ID written to (null when a removal found no page).
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static string? WriteBacklinks(OneNoteClient client, BacklinkState state, BacklinkWork work)
@@ -625,7 +631,7 @@ internal static class Commands
     public static int Unknown(string cmd)
     {
         Console.Error.WriteLine($"Unknown command: {cmd}");
-        Console.Error.WriteLine("Commands: lookup <url> | lookup-name <name…> | search-wsi <url> | outlook-capture | outlook-open <anchor> | outlook-todos | outlook-complete <anchor> | outlook-blocks-sync (request on stdin) | outlook-blocks-clear [--dry-run] [--calendar <store>] | outlook-busy --from <date> --to <date> [--calendar <store>] | outlook-sideline <anchor> on|off | onenote-backlinks-sync [--all] (request on stdin) | outlook-backlinks-sync [--days <n>] [--calendar <store>] [--dry-run]");
+        Console.Error.WriteLine("Commands: lookup <url> | lookup-name <name…> | search-wsi <url> | outlook-capture | outlook-open <anchor> | outlook-todos | outlook-complete <anchor> | outlook-blocks-sync (request on stdin) | outlook-blocks-clear [--dry-run] [--calendar <store>] | outlook-busy --from <date> --to <date> [--calendar <store>] | outlook-sideline <anchor> on|off | onenote-backlinks-sync [--all] (request on stdin) | onenote-tab-icons <source> (until stdin closes) | outlook-backlinks-sync [--days <n>] [--calendar <store>] [--dry-run]");
         return 1;
     }
 }

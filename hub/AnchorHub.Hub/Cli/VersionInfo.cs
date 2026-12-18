@@ -19,7 +19,7 @@ internal static class VersionInfo
         "outlook-capture", "outlook-open", "outlook-todos", "outlook-complete",
         "outlook-blocks-sync", "outlook-blocks-clear", "outlook-busy", "outlook-sideline",
         "outlook-appointments", "outlook-appointments-delete",
-        "onenote-backlinks-sync", "outlook-backlinks-sync",
+        "onenote-backlinks-sync", "onenote-tab-icons", "outlook-backlinks-sync",
     ];
 
     /// <summary>The informational version: the CalVer of a release, <c>1.0.0</c> for a local build, each with <c>+commit</c> when the SDK knows it.</summary>

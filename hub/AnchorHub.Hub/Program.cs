@@ -208,6 +208,9 @@ if (args.Length > 0 &&
             "outlook-appointments" => Commands.OutlookAppointmentsRead(),
             "outlook-appointments-delete" => Commands.OutlookAppointmentsDelete(),
             "onenote-backlinks-sync" => Commands.OneNoteBacklinksSync(args[1..]),
+            "onenote-tab-icons"    => args.Length < 2
+                                ? Commands.Unknown("onenote-tab-icons (missing source)")
+                                : Commands.OneNoteTabIcons(args[1]),
             "outlook-backlinks-sync" => Commands.OutlookBacklinksSync(args[1..]),
             _             => Commands.Unknown(args[0]),
         };

@@ -21,6 +21,8 @@
        OneNoteClient reference behind #if WINDOWS. -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows'">
     <Compile Remove="NativeMessaging\OneNoteClient.cs" />
+    <Compile Remove="NativeMessaging\OneNoteTabIcons.cs" />
+    <Compile Remove="NativeMessaging\UiAutomation.cs" />
     <Compile Remove="Cli\Commands.cs" />
     <Compile Remove="Outlook\**" />
   </ItemGroup>
@@ -31,6 +33,7 @@
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
     <PackageReference Include="System.Data.OleDb" Version="11.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>

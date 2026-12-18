@@ -192,7 +192,7 @@ internal sealed class OneNoteClient : IOneNoteBackend, IDisposable
         // Write the PS script to a temp file so we don't have to deal with
         // -Command vs -File stdin semantics or BOM issues.
         var scriptPath = Path.Combine(Path.GetTempPath(),
-            $"AnchorHub_{Environment.ProcessId}.ps1");
+            $"AnchorHub_{Guid.NewGuid():N}.ps1");
         File.WriteAllText(scriptPath, PsScript, new UTF8Encoding(false));
 
         var psi = new ProcessStartInfo("powershell.exe",
@@ -224,6 +224,9 @@ internal sealed class OneNoteClient : IOneNoteBackend, IDisposable
         var xml = SendRequest(new { action = "listNotebooks" });
         return ParseNotebooksXml(xml);
     }
+
+    /// <summary>The XML of all open notebooks, down to their sections.</summary>
+    public string HierarchyXml() => SendRequest(new { action = "listNotebooks" });
 
     /// <summary>
     /// Creates a new page in <paramref name="sectionId"/> with <paramref name="title"/>
