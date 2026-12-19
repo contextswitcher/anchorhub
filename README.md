@@ -188,9 +188,14 @@ enabled or disabled independently:
   `~/.contextswitcher/tasks`, and the popup offers deep links to
   switch to the matching task or reveal it in the app. The same
   toggle covers the koppter section (tasks in koppter's todo.txt).
+- **linkding** — when enabled and given the URL of your
+  [linkding](https://github.com/sissbruecker/linkding) instance and a
+  REST API token (linkding → Settings → Integrations), the popup shows
+  whether the page is bookmarked there, linking to the bookmark or to
+  *Add to linkding*. No daemon needed.
 
-OneNote, JabRef, and ContextSwitcher default to enabled; Graph
-defaults to off and must be signed in once. Toggles take effect
+OneNote, JabRef, and ContextSwitcher default to enabled; Graph and
+linkding default to off; Graph must be signed in once. Toggles take effect
 immediately — no extension reload required.
 
 ### Right-click lookup
