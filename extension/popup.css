@@ -21,6 +21,7 @@ body {
 #content,
 #contextswitcher-section,
 #koppter-section,
+#linkding-section,
 #jabref-section,
 #bibtex-section { border-left: 3px solid transparent; }
 
@@ -153,7 +154,8 @@ body {
 
 /* ── ContextSwitcher section ── */
 #contextswitcher-section,
-#koppter-section {
+#koppter-section,
+#linkding-section {
   padding: 6px 12px 10px;
   border-top: 1px solid #e0e0e0;
 }

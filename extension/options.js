@@ -5,12 +5,15 @@ if (typeof browser === "undefined") globalThis.browser = chrome;
 // Defaults mirror background.js SETTINGS_DEFAULTS so the options page
 // reflects the same baseline that adapter-gated code sees before the user
 // has visited this page.
-const DEFAULTS = { onenote: true, jabref: true, graph: false, contextswitcher: true };
+const DEFAULTS = { onenote: true, jabref: true, graph: false, contextswitcher: true, linkding: false };
 
 const $onenote = document.getElementById("adapter-onenote");
 const $jabref  = document.getElementById("adapter-jabref");
 const $graph   = document.getElementById("adapter-graph");
 const $cs      = document.getElementById("adapter-contextswitcher");
+const $linkding      = document.getElementById("adapter-linkding");
+const $linkdingUrl   = document.getElementById("linkding-url");
+const $linkdingToken = document.getElementById("linkding-token");
 
 const $clientId = document.getElementById("graph-client-id");
 const $tenant   = document.getElementById("graph-tenant");
@@ -44,6 +47,10 @@ async function loadAdapters() {
   $jabref.checked  = stored.jabref  ?? DEFAULTS.jabref;
   $graph.checked   = stored.graph   ?? DEFAULTS.graph;
   $cs.checked      = stored.contextswitcher ?? DEFAULTS.contextswitcher;
+  $linkding.checked = stored.linkding ?? DEFAULTS.linkding;
+  const { linkdingSettings } = await browser.storage.local.get("linkdingSettings");
+  $linkdingUrl.value   = linkdingSettings?.url   ?? "";
+  $linkdingToken.value = linkdingSettings?.token ?? "";
 }
 
 async function saveAdapters() {
@@ -53,6 +60,7 @@ async function saveAdapters() {
       jabref:  $jabref.checked,
       graph:   $graph.checked,
       contextswitcher: $cs.checked,
+      linkding: $linkding.checked,
     },
   });
   flashSaved();
@@ -98,6 +106,13 @@ async function refreshAuthState() {
 $onenote.addEventListener("change", saveAdapters);
 $jabref.addEventListener("change", saveAdapters);
 $cs.addEventListener("change", saveAdapters);
+$linkding.addEventListener("change", saveAdapters);
+for (const el of [$linkdingUrl, $linkdingToken]) el.addEventListener("change", async () => {
+  await browser.storage.local.set({
+    linkdingSettings: { url: $linkdingUrl.value.trim().replace(/\/+$/, ""), token: $linkdingToken.value.trim() },
+  });
+  flashSaved();
+});
 $graph.addEventListener("change", async () => { await saveAdapters(); await refreshAuthState(); });
 
 $clientId.addEventListener("change", async () => { await saveGraphConfig(); await refreshAuthState(); });

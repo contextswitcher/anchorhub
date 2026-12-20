@@ -2226,6 +2226,23 @@ follows the ContextSwitcher adapter toggle.
 
 Needs: impl, utest
 
+## linkding Integration
+
+### Bookmark check against linkding
+`req~ank.linkding.bookmark-check~1`
+
+When the linkding adapter is enabled (off by default) and the settings
+hold the instance URL and a REST API token, the popup asks
+`<url>/api/bookmarks/check/?url=<page URL>` (header
+`Authorization: Token <token>`) whether the page is bookmarked. The
+linkding section then shows the bookmark's title, linked to
+`<url>/bookmarks/<id>/edit`, or, when there is none, an *Add to
+linkding* link to `<url>/bookmarks/new?url=<page URL>`. Without URL or
+token the section asks for them; when the instance does not answer it
+says so. Name mode shows no linkding section. The check needs no daemon.
+
+Needs: impl
+
 ## OneNote Backlinks
 
 ### Backlinks from other applications at the top of a OneNote page

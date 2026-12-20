@@ -47,6 +47,23 @@
         <span class="sub">Recognise pages that belong to a <a href="https://github.com/contextswitcher/contextswitcher">ContextSwitcher</a> task. The daemon (<code>ankd</code>) matches the current URL against the <code>browser.urls</code> of the task files in <code>~/.contextswitcher/tasks</code>; when a page is part of a task, the popup offers deep links to switch to it or reveal it in the app (<code>contextswitcher://</code>). Also lists the koppter tasks whose todo.txt line or note holds the URL, with a link that shows the task in koppter.</span>
       </span>
     </label>
+
+    <label class="row">
+      <input type="checkbox" id="adapter-linkding">
+      <span class="label-text">
+        <strong>linkding</strong>
+        <span class="sub">Check whether the current page is bookmarked in your <a href="https://github.com/sissbruecker/linkding">linkding</a> instance. The popup shows the bookmark with a link to edit it, or a link to add it. Needs the instance URL and a REST API token (linkding &rarr; <em>Settings</em> &rarr; <em>Integrations</em>).</span>
+      </span>
+    </label>
+
+    <div class="config-row">
+      <label for="linkding-url">linkding URL</label>
+      <input type="text" id="linkding-url" placeholder="https://linkding.example.org" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="config-row">
+      <label for="linkding-token">linkding API token</label>
+      <input type="password" id="linkding-token" autocomplete="off" spellcheck="false">
+    </div>
   </section>
 
   <section id="graph-config" class="graph-config">

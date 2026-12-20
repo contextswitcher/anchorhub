@@ -10,6 +10,7 @@ const content       = document.getElementById("content");
 const metaSection   = document.getElementById("meta-section");
 const csSection     = document.getElementById("contextswitcher-section");
 const koppterSection = document.getElementById("koppter-section");
+const linkdingSection = document.getElementById("linkding-section");
 const bibtexSection = document.getElementById("bibtex-section");
 const jabrefSection = document.getElementById("jabref-section");
 const refreshBtn    = document.getElementById("btn-refresh");
@@ -98,6 +99,7 @@ function renderAll({ matches, total, doi, jabref, bibtex, contextswitcher, tabTi
   render(matches, total);
   renderContextSwitcher(contextswitcher);
   renderKoppter(contextswitcher?.koppter);
+  renderLinkding(currentUrl);
   if (!isEmbedded) {
     renderBibtex(bibtex);
     renderJabRef(doi, jabref, tabTitle, tabUrl);
@@ -113,7 +115,7 @@ function renderPaused() {
   p.className = "no-match";
   p.innerHTML = "<b>✗ Disabled</b> — AnchorHub is paused. Right-click the toolbar icon to resume.";
   content.appendChild(p);
-  for (const s of [csSection, koppterSection, metaSection, jabrefSection, bibtexSection]) if (s.isConnected) s.hidden = true;
+  for (const s of [csSection, koppterSection, linkdingSection, metaSection, jabrefSection, bibtexSection]) if (s.isConnected) s.hidden = true;
   copyBtn.hidden      = true;
   refreshBtn.disabled = true;
 }
@@ -131,6 +133,7 @@ refreshBtn.addEventListener("click", () => {
     render(matches, total);
     renderContextSwitcher(contextswitcher);
     renderKoppter(contextswitcher?.koppter);
+    renderLinkding(currentUrl);
     if (!isEmbedded) {
       renderBibtex(bibtex);
       renderJabRef(doi, jabref, tabTitle, tabUrl);
@@ -325,6 +328,54 @@ function openCs(kind, taskId) {
   const path = taskId.split("/").map(encodeURIComponent).join("/");
   browser.tabs.create({ url: `contextswitcher://${kind}/${path}` });
   window.close();
+}
+
+// ── linkding section ──────────────────────────────────────────────────────────
+// [impl->req~ank.linkding.bookmark-check~1]
+// Asks the user's linkding instance (REST API, /api/bookmarks/check/) whether
+// the page is bookmarked. Fetched from the popup directly: no daemon, no
+// background state; the <all_urls> host permission lifts CORS.
+let linkdingRender = 0;
+async function renderLinkding(url) {
+  const gen = ++linkdingRender;
+  linkdingSection.innerHTML = "";
+  linkdingSection.hidden = true;
+  linkdingSection.classList.remove("section-found", "section-empty");
+  if (!adapterSettings.linkding || isNameMode || !/^https?:\/\//i.test(url)) return;
+
+  const { linkdingSettings: cfg } = await browser.storage.local.get("linkdingSettings");
+  if (gen !== linkdingRender) return;  // a newer render took over
+  const header = document.createElement("div");
+  header.className = "section-label";
+  header.textContent = "linkding";
+  linkdingSection.appendChild(header);
+  linkdingSection.hidden = false;
+  const line = (text, href) => {
+    const p = document.createElement("p");
+    p.className = "no-match";
+    const el = document.createElement(href ? "a" : "span");
+    el.textContent = text;
+    if (href) { el.href = href; el.target = "_blank"; }
+    p.appendChild(el);
+    linkdingSection.appendChild(p);
+  };
+  if (!cfg?.url || !cfg?.token) { line("Set the linkding URL and API token in the settings."); return; }
+
+  let bookmark;
+  try {
+    const resp = await fetch(`${cfg.url}/api/bookmarks/check/?url=${encodeURIComponent(url)}`,
+      { headers: { Authorization: `Token ${cfg.token}` } });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    bookmark = (await resp.json()).bookmark;
+  } catch (e) {
+    if (gen === linkdingRender) line(`linkding unreachable (${e.message})`);
+    return;
+  }
+  if (gen !== linkdingRender) return;
+  header.appendChild(statusChip(!!bookmark));
+  linkdingSection.classList.add(bookmark ? "section-found" : "section-empty");
+  if (bookmark) line(bookmark.title || bookmark.website_title || bookmark.url, `${cfg.url}/bookmarks/${bookmark.id}/edit`);
+  else          line("Add to linkding", `${cfg.url}/bookmarks/new?url=${encodeURIComponent(url)}`);
 }
 
 // ── koppter section ───────────────────────────────────────────────────────────

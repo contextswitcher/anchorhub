@@ -40,7 +40,7 @@ let port = null;
 // graph defaults off because it requires Azure AD configuration + sign-in
 // before it can be used; flipping it on without setup would surface auth
 // errors on every lookup.
-const SETTINGS_DEFAULTS = { onenote: true, jabref: true, graph: false, contextswitcher: true };
+const SETTINGS_DEFAULTS = { onenote: true, jabref: true, graph: false, contextswitcher: true, linkding: false };
 let settings = { ...SETTINGS_DEFAULTS };
 // Resolved once initial settings load completes — work that depends on
 // adapter state (the initial connect(), active-tab refresh) awaits this.
