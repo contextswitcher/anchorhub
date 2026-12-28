@@ -163,7 +163,7 @@ internal sealed class OneNoteClient : IOneNoteBackend, IDisposable
                     Write-Output "ok:$b64"
                 } elseif ($req.action -eq 'pageLink') {
                     $link = ''
-                    $app.GetHyperlinkToObject($req.pageId, '', [ref]$link)
+                    $app.GetHyperlinkToObject($req.pageId, [string]$req.objectId, [ref]$link)
                     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($link))
                     Write-Output "ok:$b64"
                 } elseif ($req.action -eq 'getPage') {
@@ -295,6 +295,15 @@ internal sealed class OneNoteClient : IOneNoteBackend, IDisposable
 
     /// <summary>The <c>onenote:</c> link to a page, as OneNote's "Copy Link to Page" gives it.</summary>
     public string PageLink(string pageId) => SendRequest(new { action = "pageLink", pageId });
+
+    /// <summary>The <c>onenote:</c> link to a paragraph of a page, as OneNote's "Copy Link to Paragraph" gives it.</summary>
+    public string ParagraphLink(string pageId, string objectId) => SendRequest(new { action = "pageLink", pageId, objectId });
+
+    /// <summary>The XML of all open notebooks, down to their pages.</summary>
+    public string PagesXml() => SendRequest(new { action = "listPages" });
+
+    /// <summary>The page XML (2013 schema, without binary data).</summary>
+    public string GetPage(string pageId) => SendRequest(new { action = "getPage", pageId });
 
     /// <summary>The page XML (2013 schema, without binary data), or null when the page is gone.</summary>
     public string? TryGetPage(string pageId)

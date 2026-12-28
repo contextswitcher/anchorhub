@@ -308,6 +308,6 @@ public static class OneNoteBacklinks
 
     private static string Fmt(double v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private static bool IsMarked(XElement outline) =>
+    internal static bool IsMarked(XElement outline) =>
         outline.Elements(One + "Meta").Any(m => m.Attribute("name")?.Value == Marker);
 }

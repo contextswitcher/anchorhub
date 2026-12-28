@@ -594,6 +594,107 @@ internal static class Commands
         finally { mutex.ReleaseMutex(); }
     }
 
+    // [impl->req~ank.onenote.notebooks~1]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static int OneNoteNotebooks()
+    {
+        if (!OneNoteRuns()) return 2;
+        using var client = new OneNoteClient();
+        Console.WriteLine(OneNoteTodos.Notebooks(client.HierarchyXml()).ToJsonString());
+        return 0;
+    }
+
+    // Reads the paragraphs with a checkbox in the notebooks of the request on stdin; changes nothing.
+    // [impl->req~ank.onenote.todos~1]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static int OneNoteTodosRead()
+    {
+        string json;
+        using (var reader = new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false)))
+            json = reader.ReadToEnd();
+        IReadOnlyList<string> notebooks;
+        try { notebooks = OneNoteTodos.ParseRequest(json); }
+        catch (FormatException ex) { return Usage($"invalid request: {ex.Message}"); }
+        if (!OneNoteRuns()) return 2;
+
+        using var client = new OneNoteClient();
+        var hierarchy = client.PagesXml();
+        var pages = OneNoteTodos.Pages(hierarchy, notebooks);
+        var cache = ReadTodoCache();
+        var plan = OneNoteTodos.Plan(pages, cache);
+        var failed = new System.Text.Json.Nodes.JsonArray();
+        foreach (var page in plan.Now) Read(page);
+        var turn = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var page in plan.Later.TakeWhile(p => turn.Elapsed < (cache.ContainsKey(p.Id) ? TodoTurnAgain : TodoTurnFirst))) Read(page);
+
+        // Pages of other notebooks stay out: their time would be old when the notebook is selected again.
+        cache = pages.Where(p => cache.ContainsKey(p.Id)).ToDictionary(p => p.Id, p => cache[p.Id]);
+        WriteTodoCache(cache);
+
+        Console.WriteLine(new System.Text.Json.Nodes.JsonObject
+        {
+            ["todos"] = new System.Text.Json.Nodes.JsonArray(pages
+                .Where(p => cache.ContainsKey(p.Id))
+                .SelectMany(p => cache[p.Id].Todos.Select(t => (System.Text.Json.Nodes.JsonNode?)OneNoteTodos.Output(p, t)))
+                .ToArray()),
+            ["unread"] = pages.Count - cache.Count - failed.Count,
+            ["missing"] = OneNoteTodos.Strings(OneNoteTodos.Missing(hierarchy, notebooks)),
+            ["failed"] = failed,
+        }.ToJsonString());
+        return 0;
+
+        void Read(TodoPage page)
+        {
+            try
+            {
+                var todos = OneNoteTodos.Paragraphs(client.GetPage(page.Id))
+                    .Select(p => new CachedTodo(p.Text, p.Parents, p.Done, client.ParagraphLink(page.Id, p.ObjectId)))
+                    .ToList();
+                cache[page.Id] = new CachedPage(page.Modified, page.SectionPath, DateTime.UtcNow, todos);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or FormatException or System.Xml.XmlException)
+            {
+                cache.Remove(page.Id);
+                failed.Add(new System.Text.Json.Nodes.JsonObject
+                {
+                    ["notebook"] = page.Notebook, ["sections"] = OneNoteTodos.Strings(page.Sections), ["page"] = page.Title, ["error"] = ex.Message,
+                });
+            }
+        }
+    }
+
+    /// <summary>How long a run reads pages that were never read: about 300 pages.</summary>
+    private static readonly TimeSpan TodoTurnFirst = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long a run reads pages again that are not known to have changed; short, as callers run the command every few minutes.</summary>
+    private static readonly TimeSpan TodoTurnAgain = TimeSpan.FromSeconds(3);
+
+    // The COM object would start OneNote, which the user may have closed on purpose.
+    private static bool OneNoteRuns()
+    {
+        var running = System.Diagnostics.Process.GetProcessesByName("ONENOTE").Length > 0;
+        if (!running) Console.Error.WriteLine("Error: OneNote is not running.");
+        return running;
+    }
+
+    // Local, not roaming: the IDs of the pages are those of this computer.
+    private static string TodoCachePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AnchorHub", "onenote-todos-1.json");
+
+    private static Dictionary<string, CachedPage> ReadTodoCache()
+    {
+        try { return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, CachedPage>>(File.ReadAllText(TodoCachePath)) ?? []; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { return []; }
+    }
+
+    private static void WriteTodoCache(Dictionary<string, CachedPage> cache)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(TodoCachePath)!);
+        var tmp = $"{TodoCachePath}.{Environment.ProcessId}.tmp";
+        File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(cache));
+        File.Move(tmp, TodoCachePath, overwrite: true);
+    }
+
     // Shows the icon of a source on the OneNote section tabs its links lead to, until stdin closes.
     // [impl->req~ank.onenote.tab-icons~1]
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

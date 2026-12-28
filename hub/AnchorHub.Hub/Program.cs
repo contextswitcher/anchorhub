@@ -211,6 +211,8 @@ if (args.Length > 0 &&
             "onenote-tab-icons"    => args.Length < 2
                                 ? Commands.Unknown("onenote-tab-icons (missing source)")
                                 : Commands.OneNoteTabIcons(args[1]),
+            "onenote-notebooks"    => Commands.OneNoteNotebooks(),
+            "onenote-todos"        => Commands.OneNoteTodosRead(),
             "outlook-backlinks-sync" => Commands.OutlookBacklinksSync(args[1..]),
             _             => Commands.Unknown(args[0]),
         };

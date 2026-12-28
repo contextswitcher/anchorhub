@@ -279,6 +279,14 @@ without a task stands out. ContextSwitcher keeps it running; it ends when its
 stdin closes. The icons lie over the OneNote window; the notebook does not
 change.
 
+### Tasks on OneNote pages
+
+`ankd onenote-todos` prints the paragraphs with a checkbox (the tag *To Do*,
+Ctrl+1) in the notebooks named on its stdin as JSON, each with its place, its
+text, whether it is done, and a link to it. `ankd onenote-notebooks` lists the
+open notebooks. Both only read, and need a running OneNote. The first runs on
+large notebooks each read about 300 pages; `unread` tells how many are left.
+
 ### Diagnostic CLI
 
 ```powershell

@@ -2314,6 +2314,59 @@ use. `ankd` does not start OneNote and does not keep it running.
 
 Needs: impl, utest
 
+### List the open OneNote notebooks
+`req~ank.onenote.notebooks~1`
+
+`ankd onenote-notebooks` prints exactly one line to stdout: a JSON array of
+the notebooks that are open in OneNote, in its order, each with `name`, the
+name that OneNote shows, and `path`, which names the notebook in
+`ankd onenote-todos`. The command does not start OneNote: when it is not
+running, it exits non-zero with the reason on stderr.
+
+Needs: impl, utest
+
+### List the OneNote paragraphs with a checkbox
+`req~ank.onenote.todos~1`
+
+`ankd onenote-todos` reads `{"notebooks": ["<path>", …]}` from stdin and
+prints exactly one line to stdout: a JSON object with
+
+| Field | Value |
+|---|---|
+| `todos` | the paragraphs with the checkbox of the tag *To Do* in these notebooks, in the order of OneNote |
+| `unread` | the number of pages that were never read, so that `todos` is incomplete while it is not 0 |
+| `missing` | the paths of the request that are not open in OneNote |
+| `failed` | the pages that could not be read, with `notebook`, `sections`, `page` and `error` |
+
+Each element of `todos` carries, in this order:
+
+| Field | Value |
+|---|---|
+| `notebook`, `notebookName` | path and name of the notebook |
+| `sections` | the names of the section groups and the section, outermost first |
+| `page` | title of the page |
+| `parents` | the texts of the paragraphs above it, outermost first, up to the nearest one that has a checkbox itself |
+| `text` | the text on one line, without markup; a web link is its address, or a Markdown link when it has a text of its own |
+| `done` | whether the checkbox is ticked off |
+| `link` | the `onenote:` link to the paragraph, as *Copy Link to Paragraph* gives it |
+
+The checkbox is recognized by its symbol, as the name of the tag depends on
+the language of OneNote. It counts at any level, in tables and at the title
+of the page. A paragraph without text, a page in a recycle bin and
+AnchorHub's own block with backlinks are left out.
+
+OneNote does not change the modification time of a page, nor that of its
+section, when a checkbox is added or ticked off. A run therefore reads each
+page that had a checkbox when it was read last, that a window of OneNote
+shows, or whose time or section changed. The other pages take turns: first
+those never read, for at most ten seconds, then those read longest ago, as
+long as three seconds have not passed. What was read is kept in `%LOCALAPPDATA%\AnchorHub\onenote-todos-1.json`.
+
+The command changes nothing in OneNote and does not start it: when it is not
+running, the command exits non-zero with the reason on stderr.
+
+Needs: impl, utest
+
 ## Outlook Integration
 
 Classic desktop Outlook, reached over COM (Windows only). An Outlook item
