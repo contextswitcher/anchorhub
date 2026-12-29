@@ -32,8 +32,8 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
-    <PackageReference Include="System.Data.OleDb" Version="11.0.0" />
-    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+    <PackageReference Include="System.Data.OleDb" Version="11.0.1" />
+    <PackageReference Include="System.Drawing.Common" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -41,8 +41,8 @@
          loopback OAuth flow + DPAPI token cache on Windows. The plain
          net10.0 build pulls the same package so a future Linux daemon
          shares the helper unchanged. -->
-    <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
-    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.92.0" />
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.94.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -50,7 +50,7 @@
          (~/.contextswitcher/tasks) to match browser URLs against a task's
          browser.urls. YamlDotNet mirrors the SnakeYAML output ContextSwitcher
          itself writes. -->
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>
